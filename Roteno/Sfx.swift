@@ -20,7 +20,7 @@ enum Sfx {
     private static var pitchedCache: [String: AVAudioPCMBuffer] = [:]
     private static let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 44100,
                                               channels: 1, interleaved: false)
-        ?? AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)
+        ?? AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
     private static var nextNode = 0
     private static var inited = false
     private static var enabled = true

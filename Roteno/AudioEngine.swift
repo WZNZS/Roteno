@@ -30,7 +30,7 @@ final class AudioEngine {
     init() {
         format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: AudioEngine.SR,
                                channels: 1, interleaved: false)
-            ?? AVAudioFormat(standardFormatWithSampleRate: AudioEngine.SR, channels: 1)
+            ?? AVAudioFormat(standardFormatWithSampleRate: AudioEngine.SR, channels: 1)!
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
         player.volume = AudioEngine.BGM_VOLUME
