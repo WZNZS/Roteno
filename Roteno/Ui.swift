@@ -113,13 +113,13 @@ enum Ui {
         ctx.textMatrix = .identity
         if let st = stroke {
             let sline = makeLine(s, font: font, color: st.color, kern: kern)
-            ctx.textDrawingMode = .stroke
+            ctx.setTextDrawingMode(.stroke)
             ctx.setStrokeColor(st.color.cgColor)
             ctx.setLineWidth(st.width)
             ctx.setLineJoin(.round)
             ctx.textPosition = CGPoint(x: px, y: y)
             CTLineDraw(sline, ctx)
-            ctx.textDrawingMode = .fill
+            ctx.setTextDrawingMode(.fill)
         }
         if let sh = shadow {
             ctx.setShadow(offset: .zero, blur: sh.blur, color: sh.color.cgColor)
