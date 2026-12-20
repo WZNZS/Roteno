@@ -1,0 +1,79 @@
+import UIKit
+import CoreGraphics
+
+/**
+ 音符与特效精灵：从 Resources/notes 目录的 png 载入（解析式光栅化，可无级缩放）。
+ */
+enum Sprites {
+    static var tap: CGImage?
+    static var both: CGImage?
+    static var hold: CGImage?
+    static var flick: CGImage?
+    static var star: CGImage?
+    static var starGold: CGImage?
+    static var starAccent: CGImage?
+    static var catchNote: CGImage?
+    /// 命中帧：点下去瞬间换的亮态贴图
+    static var tapHit: CGImage?
+    static var bothHit: CGImage?
+    static var holdHit: CGImage?
+    static var flickHit: CGImage?
+    static var catchHit: CGImage?
+
+    private static var inited = false
+
+    private static func loadImage(_ rel: String) -> CGImage? {
+        guard let p = Res.bundlePath(rel) else { return nil }
+        guard let img = UIImage(contentsOfFile: p) else { return nil }
+        return img.cgImage
+    }
+
+    static func initSprites() {
+        if inited { return }
+        inited = true
+        tap = loadImage("notes/tap.png")
+        both = loadImage("notes/both.png")
+        hold = loadImage("notes/hold.png")
+        flick = loadImage("notes/flick.png")
+        catchNote = loadImage("notes/catch.png")
+        star = loadImage("notes/star.png")
+        starGold = loadImage("notes/star_gold.png") ?? star
+        starAccent = loadImage("notes/star_accent.png") ?? star
+        tapHit = loadImage("notes/tap_hit.png") ?? tap
+        bothHit = loadImage("notes/both_hit.png") ?? both
+        holdHit = loadImage("notes/hold_hit.png") ?? hold
+        flickHit = loadImage("notes/flick_hit.png") ?? flick
+        catchHit = loadImage("notes/catch_hit.png") ?? catchNote
+    }
+
+    /**
+     把贴图「短边」贴合到 size 绘制框里并居中：方形贴图与旧行为一致；
+     Flick（200×384）短边是宽度 → 盘面直径与 Tap 相同、光刃上下探出。
+     在翻转后的（y 向下）CGContext 中绘制，自动处理 CGImage 上下翻转。
+     */
+    static func draw(_ ctx: CGContext, _ img: CGImage?, cx: CGFloat, cy: CGFloat, size: CGFloat,
+                     alpha: CGFloat = 1, blend: CGBlendMode = .normal) {
+        guard let img = img, alpha > 0.001 else { return }
+        let bw = CGFloat(img.width), bh = CGFloat(img.height)
+        let k = size / min(bw, bh)
+        let hw = bw * k / 2, hh = bh * k / 2
+        ctx.saveGState()
+        ctx.setAlpha(alpha)
+        ctx.setBlendMode(blend)
+        ctx.translateBy(x: cx - hw, y: cy + hh)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: hw * 2, height: hh * 2))
+        ctx.restoreGState()
+    }
+
+    /// 同上，但绕锚点顺时针转 deg 度（deg=谱面屏幕角时，贴图"上方"指向圆心外侧，Flick 光刃沿半径方向）
+    static func drawRot(_ ctx: CGContext, _ img: CGImage?, cx: CGFloat, cy: CGFloat, size: CGFloat,
+                        _ deg: CGFloat, alpha: CGFloat = 1, blend: CGBlendMode = .normal) {
+        guard let img = img else { return }
+        ctx.saveGState()
+        ctx.translateBy(x: cx, y: cy)
+        ctx.rotate(by: deg * .pi / 180)
+        draw(ctx, img, cx: 0, cy: 0, size: size, alpha: alpha, blend: blend)
+        ctx.restoreGState()
+    }
+}

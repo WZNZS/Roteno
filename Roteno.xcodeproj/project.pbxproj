@@ -1,0 +1,392 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1A0000000000000000000101 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000201 /* App.swift */; };
+		1A0000000000000000000102 /* Ui.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000202 /* Ui.swift */; };
+		1A0000000000000000000103 /* UiExt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000203 /* UiExt.swift */; };
+		1A0000000000000000000104 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000204 /* Models.swift */; };
+		1A0000000000000000000105 /* SongLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000205 /* SongLibrary.swift */; };
+		1A0000000000000000000106 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000206 /* Settings.swift */; };
+		1A0000000000000000000107 /* AudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000207 /* AudioEngine.swift */; };
+		1A0000000000000000000108 /* Sfx.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000208 /* Sfx.swift */; };
+		1A0000000000000000000109 /* Sprites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000209 /* Sprites.swift */; };
+		1A000000000000000000010A /* RotationInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A000000000000000000020A /* RotationInput.swift */; };
+		1A000000000000000000010B /* SongSelectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A000000000000000000020B /* SongSelectView.swift */; };
+		1A000000000000000000010C /* GameplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A000000000000000000020C /* GameplayView.swift */; };
+		1A0000000000000000000121 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000221 /* Assets.xcassets */; };
+		1A0000000000000000000122 /* audio in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000222 /* audio */; };
+		1A0000000000000000000123 /* charts in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000223 /* charts */; };
+		1A0000000000000000000124 /* notes in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000224 /* notes */; };
+		1A0000000000000000000125 /* sfx in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000225 /* sfx */; };
+		1A0000000000000000000126 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000226 /* fonts */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1A0000000000000000000201 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		1A0000000000000000000202 /* Ui.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ui.swift; sourceTree = "<group>"; };
+		1A0000000000000000000203 /* UiExt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UiExt.swift; sourceTree = "<group>"; };
+		1A0000000000000000000204 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		1A0000000000000000000205 /* SongLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongLibrary.swift; sourceTree = "<group>"; };
+		1A0000000000000000000206 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		1A0000000000000000000207 /* AudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngine.swift; sourceTree = "<group>"; };
+		1A0000000000000000000208 /* Sfx.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sfx.swift; sourceTree = "<group>"; };
+		1A0000000000000000000209 /* Sprites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sprites.swift; sourceTree = "<group>"; };
+		1A000000000000000000020A /* RotationInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RotationInput.swift; sourceTree = "<group>"; };
+		1A000000000000000000020B /* SongSelectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongSelectView.swift; sourceTree = "<group>"; };
+		1A000000000000000000020C /* GameplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameplayView.swift; sourceTree = "<group>"; };
+		1A000000000000000000020D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		1A0000000000000000000221 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1A0000000000000000000222 /* audio */ = {isa = PBXFileReference; lastKnownFileType = folder; path = audio; sourceTree = "<group>"; };
+		1A0000000000000000000223 /* charts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = charts; sourceTree = "<group>"; };
+		1A0000000000000000000224 /* notes */ = {isa = PBXFileReference; lastKnownFileType = folder; path = notes; sourceTree = "<group>"; };
+		1A0000000000000000000225 /* sfx */ = {isa = PBXFileReference; lastKnownFileType = folder; path = sfx; sourceTree = "<group>"; };
+		1A0000000000000000000226 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
+		1A0000000000000000000230 /* Roteno.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Roteno.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1A0000000000000000000402 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1A0000000000000000000301 = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000302 /* Roteno */,
+				1A0000000000000000000304 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000302 /* Roteno */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000201 /* App.swift */,
+				1A0000000000000000000202 /* Ui.swift */,
+				1A0000000000000000000203 /* UiExt.swift */,
+				1A0000000000000000000204 /* Models.swift */,
+				1A0000000000000000000205 /* SongLibrary.swift */,
+				1A0000000000000000000206 /* Settings.swift */,
+				1A0000000000000000000207 /* AudioEngine.swift */,
+				1A0000000000000000000208 /* Sfx.swift */,
+				1A0000000000000000000209 /* Sprites.swift */,
+				1A000000000000000000020A /* RotationInput.swift */,
+				1A000000000000000000020B /* SongSelectView.swift */,
+				1A000000000000000000020C /* GameplayView.swift */,
+				1A0000000000000000000221 /* Assets.xcassets */,
+				1A0000000000000000000303 /* Resources */,
+				1A000000000000000000020D /* Info.plist */,
+			);
+			path = Roteno;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000303 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000222 /* audio */,
+				1A0000000000000000000223 /* charts */,
+				1A0000000000000000000224 /* notes */,
+				1A0000000000000000000225 /* sfx */,
+				1A0000000000000000000226 /* fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000304 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000230 /* Roteno.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1A0000000000000000000500 /* Roteno */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A0000000000000000000802 /* Build configuration list for PBXNativeTarget "Roteno" */;
+			buildPhases = (
+				1A0000000000000000000401 /* Sources */,
+				1A0000000000000000000402 /* Frameworks */,
+				1A0000000000000000000403 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Roteno;
+			productName = Roteno;
+			productReference = 1A0000000000000000000230 /* Roteno.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1A0000000000000000000600 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					1A0000000000000000000500 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 1A0000000000000000000801 /* Build configuration list for PBXProject "Roteno" */;
+			compatibilityVersion = "Xcode 13.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 1A0000000000000000000301;
+			productRefGroup = 1A0000000000000000000304 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1A0000000000000000000500 /* Roteno */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1A0000000000000000000403 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A0000000000000000000121 /* Assets.xcassets in Resources */,
+				1A0000000000000000000122 /* audio in Resources */,
+				1A0000000000000000000123 /* charts in Resources */,
+				1A0000000000000000000124 /* notes in Resources */,
+				1A0000000000000000000125 /* sfx in Resources */,
+				1A0000000000000000000126 /* fonts in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1A0000000000000000000401 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A0000000000000000000101 /* App.swift in Sources */,
+				1A0000000000000000000102 /* Ui.swift in Sources */,
+				1A0000000000000000000103 /* UiExt.swift in Sources */,
+				1A0000000000000000000104 /* Models.swift in Sources */,
+				1A0000000000000000000105 /* SongLibrary.swift in Sources */,
+				1A0000000000000000000106 /* Settings.swift in Sources */,
+				1A0000000000000000000107 /* AudioEngine.swift in Sources */,
+				1A0000000000000000000108 /* Sfx.swift in Sources */,
+				1A0000000000000000000109 /* Sprites.swift in Sources */,
+				1A000000000000000000010A /* RotationInput.swift in Sources */,
+				1A000000000000000000010B /* SongSelectView.swift in Sources */,
+				1A000000000000000000010C /* GameplayView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1A0000000000000000000701 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		1A0000000000000000000702 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		1A0000000000000000000703 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Roteno/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roteno.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1A0000000000000000000704 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Roteno/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roteno.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1A0000000000000000000801 /* Build configuration list for PBXProject "Roteno" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A0000000000000000000701 /* Debug */,
+				1A0000000000000000000702 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1A0000000000000000000802 /* Build configuration list for PBXNativeTarget "Roteno" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A0000000000000000000703 /* Debug */,
+				1A0000000000000000000704 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1A0000000000000000000600 /* Project object */;
+}

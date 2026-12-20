@@ -1,0 +1,21 @@
+{
+  "project": "RotenoIOS",
+  "platform": "ios",
+  "github": {
+    "owner": "WZNZS",
+    "repo": "Roteno"
+  },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
+  "ios": {
+    "scheme": "Roteno",
+    "bundleId": "com.roteno.ios"
+  },
+  "flutter": {
+    "watch": {}
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {}
+}
