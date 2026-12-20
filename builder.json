@@ -10,7 +10,8 @@
   "bitrise": {},
   "ios": {
     "scheme": "Roteno",
-    "bundleId": "com.roteno.ios"
+    "bundleId": "com.roteno.ios",
+    "configuration": "Release"
   },
   "flutter": {
     "watch": {}
