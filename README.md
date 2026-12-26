@@ -57,32 +57,19 @@ RotenoIOS/
 分数 `floor(1e6/(0.25S+O) × (1.01·ppNonSlide + perfect + 0.2525·(good+ppSlide)) + 1e-6)`、评级 EX+…F、FC/AP 灯、连击中央菱形（≥10 显示）、
 结算成就（†All Perfect† / All Perfect / Full Combo / Clear / Fail）与横竖屏两套结算卡、练习模式分段+倍速切片。
 
-## 构建与安装（需要你本人操作的部分）
+## 构建与安装
 
-本机没有 macOS / Xcode，也尚未登录 GitHub，所以工程**还没有经过 Xcode 真正编译**。流程沿用 `E:\iOSDev\README.md` 的路径一：
+云构建已打通（GitHub Actions macOS runner 上 `xcodebuild` 归档，未签名导出）：
 
-```bash
-# 1) 把工程变成一个 git 仓库并推到 GitHub（公开仓库，Actions 免费）
-cd E:\iOSDev\projects\RotenoIOS
-git init -b main
-git add -A && git commit -m "Roteno iOS native rewrite"
-git remote add origin https://github.com/<你的用户名>/RotenoIOS.git
-git push -u origin main
+- 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
+- 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
+- 已产出：`E:\iOSDev\ipa\RotenoIOS-d4799897.ipa`（Release 配置，12.3 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 云端首次编译暴露并已修复的 2 处问题：`AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；CoreGraphics 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）。
 
-# 2) 登录 GitHub（浏览器/设备码），并在仓库目录刷新配置（会按真实 remote 写入 builder.json 的 github.owner/repo）
-builder auth github
-builder init -p RotenoIOS --scheme Roteno
+剩余仅两步需手动/本人操作：
 
-# 3) 云构建（macOS runner 上 xcodebuild + CODE_SIGNING_ALLOWED=NO），产物下载到 .\dist\
-builder ios build --unsigned
-
-# 4) 把 dist\*.ipa 复制到 E:\iOSDev\ipa\ 存档，用 Sideloadly 拖入 + 免费 Apple ID 自签安装
-sideloadly
-```
-
-- `builder.json` 里的 `github.owner` / `github.repo` 目前为空占位；推送后执行一次第 2 步的 `builder init`（或在文件里手填）即可。
-- `builder init` 若提示是否覆盖已存在的 workflow，选覆盖/合并均可（现有两份 yml 就是 builder v0.11.0 生成的原样文件）。
-- 免费签名 7 天有效，到期用 Sideloadly 重装同一个 ipa 即可。
+1. **签名安装**（需要 Apple ID 登录）：手机插到本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-d4799897.ipa` 拖入，Apple ID 一栏填本人账号，点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任开发者证书。免费签名 7 天有效，到期重装同一个 ipa 即可。
+2. **真机验收**：曲库列表/难度/开始、陀螺仪旋转手感（设置里灵敏度/反转/延迟补偿）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
 

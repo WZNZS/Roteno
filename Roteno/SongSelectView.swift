@@ -30,7 +30,7 @@ final class SongSelectView: UIView {
     private let settings: Settings
 
     private var W: CGFloat = 0, H: CGFloat = 0
-    private var insetTop: CGFloat = 0, insetBottom: CGFloat = 0
+    private var insetTop: CGFloat = 0, insetBottom: CGFloat = 0, insetLeft: CGFloat = 0, insetRight: CGFloat = 0
 
     private var panelLeft: CGFloat = 0, panelW: CGFloat = 0
     private var listTop: CGFloat = 0, listBottom: CGFloat = 0, listRight: CGFloat = 0
@@ -145,21 +145,34 @@ final class SongSelectView: UIView {
 
     deinit { link?.invalidate() }
 
-    override func safeAreaInsetsDidChange() {
-        super.safeAreaInsetsDidChange()
+    private func readInsets() {
         insetTop = safeAreaInsets.top
         insetBottom = safeAreaInsets.bottom
-        layoutStatic()
+        insetLeft = safeAreaInsets.left
+        insetRight = safeAreaInsets.right
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        readInsets()
+        if W > 0 && H > 0 {
+            layoutStatic()
+            layoutRows()
+        }
         setNeedsDisplay()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        insetTop = safeAreaInsets.top
-        insetBottom = safeAreaInsets.bottom
-        if abs(bounds.width - W) > 0.5 || abs(bounds.height - H) > 0.5 {
+        let oldInsets = (insetTop, insetBottom, insetLeft, insetRight)
+        readInsets()
+        let sizeChanged = abs(bounds.width - W) > 0.5 || abs(bounds.height - H) > 0.5
+        let insetsChanged = oldInsets != (insetTop, insetBottom, insetLeft, insetRight)
+        if sizeChanged {
             W = bounds.width
             H = bounds.height
+        }
+        if sizeChanged || insetsChanged {
             layoutStatic()
             layoutRows()
             setNeedsDisplay()
@@ -170,8 +183,11 @@ final class SongSelectView: UIView {
 
     private func layoutStatic() {
         if W <= 0 || H <= 0 { return }
-        panelW = Ui.clamp(W * 0.455, Ui.dp(320), Ui.dp(470))
-        panelLeft = W - panelW
+        // 横屏下的刘海/灵动岛占在左右一侧：两栏都收进水平安全区（无刘海设备 inset=0，与安卓完全一致）
+        let safeL = insetLeft
+        let safeR = max(safeL + 1, W - insetRight)
+        panelW = Ui.clamp((safeR - safeL) * 0.455, Ui.dp(320), Ui.dp(470))
+        panelLeft = max(safeL, safeR - panelW)
         listRight = panelLeft
         listTop = insetTop + Ui.dp(12)
 
@@ -186,7 +202,7 @@ final class SongSelectView: UIView {
         let wImp = max(Ui.dp(46), Ui.textWidth("导入", font: toolFont, kern: kern))
         let wSort = max(Ui.dp(70), Ui.textWidth("排序 " + SongSelectView.SORT_NAMES[sortMode], font: toolFont, kern: kern))
         let wDel = max(Ui.dp(46), Ui.textWidth("删除", font: toolFont, kern: kern))
-        let startX = Ui.dp(20)
+        let startX = safeL + Ui.dp(20)
         let avail = listRight - Ui.dp(10) - startX - (wSet + wImp + wSort + wDel)
         let gap = min(Ui.dp(30), max(Ui.dp(12), avail / 3))
         var x = startX
@@ -200,7 +216,7 @@ final class SongSelectView: UIView {
 
         // 右侧面板
         let pad = Ui.dp(24)
-        let segL = panelLeft + pad, segR = W - pad
+        let segL = panelLeft + pad, segR = safeR - pad
         let cTop = insetTop + Ui.dp(18)
 
         // CTA 先定：贴着面板底，满宽（与难度行、元信息栅格同一条左右边）
@@ -218,7 +234,7 @@ final class SongSelectView: UIView {
         // 曲绘高度 = min(面板宽留白, 屏高 33%, CTA 顶边以上的剩余空间)
         let stackH = gTitle + gMeta + gDiff + rowH
         let room = rStart.minY - Ui.dp(16) - cTop - stackH
-        let sideLimit = max(Ui.dp(64), min(panelW - pad * 2, H * 0.33))
+        let sideLimit = max(Ui.dp(64), min(segR - segL, H * 0.33))
         coverSide = min(sideLimit, max(Ui.dp(64), room))
         rCover = CGRect(x: panelLeft + pad, y: cTop, width: coverSide, height: coverSide)
 
@@ -321,7 +337,7 @@ final class SongSelectView: UIView {
     private func layoutRows() {
         rowCount = min(library.songs.count, 64)
         var y = listTop - scroll
-        let left = Ui.dp(14)
+        let left = insetLeft + Ui.dp(14)
         let right = listRight - Ui.dp(12)
         let base = Ui.dp(SongSelectView.ROW_H)
         let open = Ui.dp(SongSelectView.ROW_OPEN_H)
@@ -947,7 +963,7 @@ final class SongSelectView: UIView {
         drawToolbar(c)
 
         if rowCount == 0 {
-            Ui.textCenter(c, "曲库为空", listRight / 2, listTop + Ui.dp(60),
+            Ui.textCenter(c, "曲库为空", (insetLeft + listRight) / 2, listTop + Ui.dp(60),
                           font: medFont(12), color: col(Ui.TEXT3))
         }
         if mode != SongSelectView.MODE_NONE { drawSheet(c) }
@@ -957,7 +973,8 @@ final class SongSelectView: UIView {
             let f = medFont(12)
             let tw = Ui.textWidth(toastText, font: f)
             let pw = tw + Ui.dp(32), phh = Ui.dp(34)
-            let tr = CGRect(x: (W - pw) / 2, y: H - insetBottom - Ui.dp(96), width: pw, height: phh)
+            let safeW = W - insetLeft - insetRight
+            let tr = CGRect(x: insetLeft + (safeW - pw) / 2, y: H - insetBottom - Ui.dp(96), width: pw, height: phh)
             Ui.fillRoundRect(c, tr, radius: phh / 2, uiColor(0xFF2A2A2E, alpha: 0.94))
             Ui.textCenter(c, toastText, tr.midX, tr.midY + Ui.dp(4.2), font: f, color: col(Ui.TEXT))
             anim = true
@@ -992,17 +1009,18 @@ final class SongSelectView: UIView {
         let a = selAnim[i]
         let dc = Ui.DIFF_COLORS[diff]
 
-        // 选中 = 整行底色（左缘出血）+ 右倾色条
+        // 选中 = 整行底色（左侧出血到安全区边）+ 右倾色条
         if a > 0.02 {
-            Ui.fillRect(c, CGRect(x: 0, y: r.minY, width: r.maxX, height: r.height), uiColor(Ui.SURF, alpha: a))
+            Ui.fillRect(c, CGRect(x: insetLeft, y: r.minY, width: r.maxX - insetLeft, height: r.height), uiColor(Ui.SURF, alpha: a))
 
             let bw = Ui.dp(6)
             let sk = Ui.dp(12)
+            let bx = insetLeft
             let p = CGMutablePath()
-            p.move(to: CGPoint(x: bw + sk, y: r.minY))
-            p.addLine(to: CGPoint(x: bw * 2 + sk, y: r.minY))
-            p.addLine(to: CGPoint(x: bw * 2, y: r.maxY))
-            p.addLine(to: CGPoint(x: bw, y: r.maxY))
+            p.move(to: CGPoint(x: bx + bw + sk, y: r.minY))
+            p.addLine(to: CGPoint(x: bx + bw * 2 + sk, y: r.minY))
+            p.addLine(to: CGPoint(x: bx + bw * 2, y: r.maxY))
+            p.addLine(to: CGPoint(x: bx + bw, y: r.maxY))
             p.closeSubpath()
             Ui.fillPath(c, p, uiColor(dc, alpha: a))
         }
@@ -1142,8 +1160,8 @@ final class SongSelectView: UIView {
 
         guard let s = library.songs.isEmpty ? nil : library.songs[min(selected, library.songs.count - 1)] else { return }
         let pad = Ui.dp(24)
-        let maxW = panelW - pad * 2
         let left = panelLeft + pad
+        let maxW = max(1, (W - insetRight - pad) - left)
 
         drawCoverArt(c, rCover, s, 1)
 
@@ -1211,10 +1229,11 @@ final class SongSelectView: UIView {
         else if mode == SongSelectView.MODE_DELETE { phDp = 360 }
         else { phDp = 312 }
         let ph = Ui.dp(phDp)
+        let safeW = W - insetLeft - insetRight
         let maxCardW: CGFloat = mode == SongSelectView.MODE_SETTINGS ? 430 : (mode == SongSelectView.MODE_DELETE ? 480 : 560)
-        let cardW = min(W * 0.70, Ui.dp(maxCardW))
+        let cardW = min(safeW * 0.70, Ui.dp(maxCardW))
         let cardH = min(H - insetTop - insetBottom - Ui.dp(16), ph)
-        let left = (W - cardW) / 2
+        let left = insetLeft + (safeW - cardW) / 2
         let top = (H - cardH) / 2 + (1 - e) * (cardH * 0.55 + Ui.dp(30))
         sheetBottom = top + cardH
         sheetL = left

@@ -110,7 +110,7 @@ enum Ui {
         }
         let line = makeLine(s, font: font, color: color, kern: kern)
         ctx.saveGState()
-        ctx.textMatrix = .identity
+        ctx.textMatrix = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)  // UIKit 上下文 y 轴向下，翻转字形矩阵，否则文字上下颠倒
         if let st = stroke {
             let sline = makeLine(s, font: font, color: st.color, kern: kern)
             ctx.setTextDrawingMode(.stroke)

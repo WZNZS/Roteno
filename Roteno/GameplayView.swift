@@ -72,6 +72,7 @@ final class GameplayView: UIView {
     private var cx: CGFloat = 0, cy: CGFloat = 0
     private var W: CGFloat = 0, H: CGFloat = 0
     private var insetTop: CGFloat = 0
+    private var insetBottom: CGFloat = 0, insetLeft: CGFloat = 0, insetRight: CGFloat = 0
 
     private var state = GameplayView.ST_PLAY
     private var rotation: Float = 0
@@ -279,32 +280,51 @@ final class GameplayView: UIView {
         }
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
+    private func readInsets() {
         insetTop = safeAreaInsets.top
-        let w = bounds.width, h = bounds.height
-        if w == W && h == H { return }
-        W = w
-        H = h
-        cx = w / 2
-        cy = h * 0.5
+        insetBottom = safeAreaInsets.bottom
+        insetLeft = safeAreaInsets.left
+        insetRight = safeAreaInsets.right
+    }
+
+    private func applyLayout() {
+        // 横屏时刘海/灵动岛在左右一侧：演奏圆心与 HUD 都落在水平安全区内，避免音符/文字被挖孔遮住
+        cx = insetLeft + (W - insetLeft - insetRight) / 2
+        cy = H * 0.5
         // 判定圈半径：始终让圆环超出屏幕短边，未转到的方向必须在屏幕外 → 必须旋转才能看到
-        if w > h {
-            R = max(h * 0.40, w * 0.30)   // 横屏：纵向超出
+        if W > H {
+            R = max(H * 0.40, (W - insetLeft - insetRight) * 0.30)   // 横屏：纵向超出
         } else {
-            R = min(w * 0.92, h * 0.40)   // 竖屏：横向超出
+            R = min(W * 0.92, H * 0.40)   // 竖屏：横向超出
         }
         // 捕捉区在判定圈两侧，横屏取左右、竖屏取上下
-        if w > h { catchA0 = 90; catchA1 = 270 }
+        if W > H { catchA0 = 90; catchA1 = 270 }
         else { catchA0 = 0; catchA1 = 180 }
         updatePauseRect()
         layoutOverlayButtons()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let oldInsets = (insetTop, insetBottom, insetLeft, insetRight)
+        readInsets()
+        let w = bounds.width, h = bounds.height
+        let sizeChanged = w != W || h != H
+        let insetsChanged = oldInsets != (insetTop, insetBottom, insetLeft, insetRight)
+        if !sizeChanged && !insetsChanged { return }
+        W = w
+        H = h
+        applyLayout()
+        setNeedsDisplay()
+    }
+
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
-        insetTop = safeAreaInsets.top
-        setNeedsDisplay()
+        readInsets()
+        if W > 0 && H > 0 {
+            applyLayout()
+            setNeedsDisplay()
+        }
     }
 
     /// 暂停热区 = 画面中央的 Combo 菱形
@@ -314,8 +334,8 @@ final class GameplayView: UIView {
     }
 
     private func layoutOverlayButtons() {
-        let bw = W * 0.62, bh = Ui.dp(48)
-        btnA = CGRect(x: (W - bw) / 2, y: 0, width: bw, height: bh)
+        let bw = min(W * 0.62, Ui.dp(420)), bh = Ui.dp(48)
+        btnA = CGRect(x: cx - bw / 2, y: 0, width: bw, height: bh)
         btnB = btnA
         btnC = btnA
     }
@@ -869,9 +889,9 @@ final class GameplayView: UIView {
     }
 
     private func layoutPauseButtons() {
-        let bw = min(W * 0.72, Ui.dp(320))
+        let bw = min((W - insetLeft - insetRight) * 0.72, Ui.dp(320))
         let bh = Ui.dp(52), gap = Ui.dp(14)
-        let cx0 = W / 2
+        let cx0 = cx
         let top = H * 0.5 - bh * 1.5 - gap - Ui.dp(44)
         btnA = CGRect(x: cx0 - bw / 2, y: top, width: bw, height: bh)
         btnB = CGRect(x: cx0 - bw / 2, y: top + bh + gap, width: bw, height: bh)
@@ -948,7 +968,7 @@ final class GameplayView: UIView {
         if state == GameplayView.ST_RESULT { drawResult(c) }
 
         if settings.showFps() {
-            Ui.drawText(c, "\(Int(fps)) fps", x: Ui.dp(10), y: H - Ui.dp(6), font: medFont(Ui.dp(9)), color: col(0xFF8C8375))
+            Ui.drawText(c, "\(Int(fps)) fps", x: insetLeft + Ui.dp(10), y: H - insetBottom - Ui.dp(6), font: medFont(Ui.dp(9)), color: col(0xFF8C8375))
         }
     }
 
@@ -1240,7 +1260,9 @@ final class GameplayView: UIView {
             let x = cx + sin(a) * CGFloat(p) * R
             let y = cy - cos(a) * CGFloat(p) * R
             let m = Ui.dp(30)
-            if x > m && x < W - m && y > insetTop + m && y < H - m { continue }
+            let safeL = insetLeft + m, safeR = W - insetRight - m
+            let safeT = insetTop + m, safeB = H - insetBottom - m
+            if x > safeL && x < safeR && y > safeT && y < safeB { continue }
 
             var dx = x - cx, dy = y - cy
             let len = (dx * dx + dy * dy).squareRoot()
@@ -1248,8 +1270,8 @@ final class GameplayView: UIView {
             dx /= len
             dy /= len
             // 把方向投射到屏幕安全框
-            let tx = dx > 0 ? (W - m - cx) / dx : (dx < 0 ? (m - cx) / dx : 1e9)
-            let ty = dy > 0 ? (H - m - cy) / dy : (dy < 0 ? (insetTop + m - cy) / dy : 1e9)
+            let tx = dx > 0 ? (safeR - cx) / dx : (dx < 0 ? (safeL - cx) / dx : 1e9)
+            let ty = dy > 0 ? (safeB - cy) / dy : (dy < 0 ? (safeT - cy) / dy : 1e9)
             let s = min(tx, ty)
             let px = cx + dx * s, py = cy + dy * s
 
@@ -1322,17 +1344,18 @@ final class GameplayView: UIView {
         let y = insetTop + Ui.dp(34)
         let ds = Ui.dp(5.2)
 
-        // 左：全连（FC）灯
+        // 左：全连（FC）灯（避开刘海/灵动岛安全区）
         let fcOn = miss == 0
         let apOn = good == 0 && miss == 0
         let fSmall10 = boldFont(Ui.dp(10))
-        Ui.drawText(c, "全连", x: Ui.dp(24), y: y, font: fSmall10, color: fcOn ? col(0xFFE9E3D8) : col(0xFF6B6255), kern: 1.0)
+        let leftX = insetLeft + Ui.dp(24)
+        Ui.drawText(c, "全连", x: leftX, y: y, font: fSmall10, color: fcOn ? col(0xFFE9E3D8) : col(0xFF6B6255), kern: 1.0)
         let lw = Ui.textWidth("全连", font: fSmall10, kern: 1.0)
-        let lx = Ui.dp(24)
+        let lx = leftX
         drawLamp(c, lx + lw + Ui.dp(13), y - Ui.dp(4), ds, fcOn, 0xFF4FC8E8)
 
         // 右：完美演奏（AP）灯
-        let rx = W - Ui.dp(24)
+        let rx = W - insetRight - Ui.dp(24)
         Ui.textRight(c, "完美演奏", rx, y, font: fSmall10, color: apOn ? col(0xFFE9E3D8) : col(0xFF6B6255), kern: 1.0)
         let rw = Ui.textWidth("完美演奏", font: fSmall10, kern: 1.0)
         drawLamp(c, rx - rw - Ui.dp(13), y - Ui.dp(4), ds, apOn, 0xFFE8C069)
@@ -1383,26 +1406,29 @@ final class GameplayView: UIView {
 
     private func drawProgress(_ c: CGContext, _ t: Float) {
         let margin = Ui.dp(20)
+        let leftX = insetLeft + margin
+        let rightX = W - insetRight - margin
+        let baseY = H - insetBottom
         let dur = max(0.1, chart.duration)
         let p = Ui.clampF(t / dur, 0, 1)
 
         // 底部：左曲名 / 右等级
         let fSmall = boldFont(Ui.dp(11))
-        Ui.drawText(c, song.title, x: margin, y: H - Ui.dp(26) - 0, font: fSmall, color: uiColor(0xD9F2ECE1))
-        Ui.textRight(c, "Lv. \(song.level(diff))", W - margin, H - Ui.dp(26), font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
+        Ui.drawText(c, song.title, x: leftX, y: baseY - Ui.dp(26), font: fSmall, color: uiColor(0xD9F2ECE1))
+        Ui.textRight(c, "Lv. \(song.level(diff))", rightX, baseY - Ui.dp(26), font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
 
-        let y = H - Ui.dp(12)
-        let w = W - margin * 2
-        Ui.fillRect(c, CGRect(x: margin, y: y, width: w, height: Ui.dp(2)), col(0x1FF0E8DC))
-        Ui.fillRect(c, CGRect(x: margin, y: y, width: max(1.5, w * CGFloat(p)), height: Ui.dp(2)), col(0xFF6FD8E8))
+        let y = baseY - Ui.dp(12)
+        let w = rightX - leftX
+        Ui.fillRect(c, CGRect(x: leftX, y: y, width: w, height: Ui.dp(2)), col(0x1FF0E8DC))
+        Ui.fillRect(c, CGRect(x: leftX, y: y, width: max(1.5, w * CGFloat(p)), height: Ui.dp(2)), col(0xFF6FD8E8))
     }
 
     private func drawPauseOverlay(_ c: CGContext) {
         Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xCC0B0908))
         layoutPauseButtons()
 
-        let pw = min(W * 0.82, Ui.dp(372))
-        let ppr = CGRect(x: (W - pw) / 2, y: btnA.minY - Ui.dp(84), width: pw,
+        let pw = min((W - insetLeft - insetRight) * 0.82, Ui.dp(372))
+        let ppr = CGRect(x: cx - pw / 2, y: btnA.minY - Ui.dp(84), width: pw,
                          height: (btnC.maxY + Ui.dp(30)) - (btnA.minY - Ui.dp(84)))
         Ui.fillCutRect(c, ppr, cut: Ui.dp(24), col(0xFA12100E))
         Ui.strokeCutRect(c, ppr, cut: Ui.dp(24), col(0x1FF0E8DC), width: Ui.dp(1.1))
@@ -1578,9 +1604,10 @@ final class GameplayView: UIView {
     private func drawResultLand(_ c: CGContext) {
         resultAnim = Ui.clampF(resultTime / 0.42, 0, 1)
         let ease = Ui.easeOutCubic(CGFloat(resultAnim))
-        let pw = min(W - Ui.dp(40), Ui.dp(860))
+        let safeW = W - insetLeft - insetRight
+        let pw = min(safeW - Ui.dp(40), Ui.dp(860))
         let ph = min(H - Ui.dp(20), Ui.dp(336))
-        let left = (W - pw) / 2
+        let left = insetLeft + (safeW - pw) / 2
         let top = (H - ph) / 2
         let offset = (1 - ease) * H * 0.9
 
