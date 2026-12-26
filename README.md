@@ -63,13 +63,23 @@ RotenoIOS/
 
 - 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
 - 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
-- 已产出：`E:\iOSDev\ipa\RotenoIOS-d4799897.ipa`（Release 配置，12.3 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
-- 云端首次编译暴露并已修复的 2 处问题：`AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；CoreGraphics 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）。
+- 最新产出：`E:\iOSDev\ipa\RotenoIOS-97444144.ipa`（Release 配置，12.3 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 已修问题（云构建 + 真机截图反馈）：
+  1. `AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；
+  2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
+  3. CoreText 文字上下颠倒：UIKit `draw(_:)` 上下文 y 轴向下，`ctx.textMatrix` 需设 `CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)` 翻转字形（Ui.drawText，一处修复全局生效）；
+  4. 横屏刘海/灵动岛遮挡：SongSelectView 与 GameplayView 读取 `safeAreaInsets.left/right/bottom`，列表/工具栏/右侧面板/开始按钮/HUD/进度条/结算卡/暂停面板全部收进水平安全区（无刘海设备 inset=0，与安卓布局一致）。
 
-剩余仅两步需手动/本人操作：
+给别人用（免费分享包，已打好，在 `E:\iOSDev\share\`）：
 
-1. **签名安装**（需要 Apple ID 登录）：手机插到本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-d4799897.ipa` 拖入，Apple ID 一栏填本人账号，点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任开发者证书。免费签名 7 天有效，到期重装同一个 ipa 即可。
-2. **真机验收**：曲库列表/难度/开始、陀螺仪旋转手感（设置里灵敏度/反转/延迟补偿）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
+- `RotenoIOS-轻量包.zip`（60.4 MB）：ipa + Sideloadly 安装器 + 安装说明（对方电脑已有 iTunes 时用）。
+- `RotenoIOS-完整包-含iTunes.zip`（253.5 MB）：再加 Apple 官方 iTunes 12.13 独立版（对方电脑没有任何 Apple 驱动时用）。
+- 收件人流程：装 iTunes → 装 Sideloadly → 数据线连 iPhone 并信任 → 拖 ipa 进 Sideloadly → 填自己的免费 Apple ID + 验证码 → Start → 手机「设置 → 通用 → VPN与设备管理 → 开发者 App」信任 → iOS 16+ 打开开发者模式。7 天到期后连同一台电脑点一次 Start 重签即可（详见包内 `安装说明.txt`）。
+
+剩余需本人操作：
+
+1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-97444144.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
+2. **真机验收**：文字是否正向、曲库列表/难度/开始、陀螺仪旋转手感（设置里灵敏度/反转/延迟补偿）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
 
