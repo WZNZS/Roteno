@@ -64,7 +64,7 @@ RotenoIOS/
 
 - 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
 - 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
-- 最新产出：`E:\iOSDev\ipa\RotenoIOS-97444144.ipa`（Release 配置，12.3 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 最新产出：`E:\iOSDev\ipa\RotenoIOS-b4d53ae3.ipa`（Release 配置，12.3 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
 - 已修问题（云构建 + 真机截图反馈）：
   1. `AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
@@ -83,7 +83,7 @@ RotenoIOS/
 
 剩余需本人操作：
 
-1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-97444144.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
+1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-b4d53ae3.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
 2. **真机验收**：文字是否正向、圆盘比例、音符近大远小、陀螺仪 1:1 旋转手感、设置里的延迟校正（6 次点击后双线重叠响重音、滑杆微调）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
