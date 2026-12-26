@@ -31,6 +31,8 @@ final class GameplayView: UIView {
     private static let FLICK_PP: Float = 0.080    // Flick Perfect+ 0~+80ms（只判迟到侧）
     /// Flick 贴图整体压到 0.88
     private static let FLICK_SCALE: Float = 0.88
+    /// 音符近大远小：判定圈处的放大倍率（圆心处按比例缩到 0，越近越大）
+    private static let NOTE_PERSPECTIVE: Float = 1.7
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
     private static let MATCH_ANGLE: Float = 16    // 角度容差（度）
@@ -200,7 +202,6 @@ final class GameplayView: UIView {
 
         loadAudio()
 
-        gyro.setSensitivity(settings.gyroSensitivity())
         gyro.setInvert(settings.gyroInvert())
     }
 
@@ -288,15 +289,11 @@ final class GameplayView: UIView {
     }
 
     private func applyLayout() {
-        // 横屏时刘海/灵动岛在左右一侧：演奏圆心与 HUD 都落在水平安全区内，避免音符/文字被挖孔遮住
-        cx = insetLeft + (W - insetLeft - insetRight) / 2
-        cy = H * 0.5
-        // 判定圈半径：始终让圆环超出屏幕短边，未转到的方向必须在屏幕外 → 必须旋转才能看到
-        if W > H {
-            R = max(H * 0.40, (W - insetLeft - insetRight) * 0.30)   // 横屏：纵向超出
-        } else {
-            R = min(W * 0.92, H * 0.40)   // 竖屏：横向超出
-        }
+        // 与原版一致：圆盘以整屏为中心，半径 = 屏宽 × 0.36（圆环上下超出屏幕，左右弧线可见）
+        // 不再做安全区偏移，否则圆盘比例与原版不一致
+        cx = W / 2
+        cy = H / 2
+        R = W * 0.36
         // 捕捉区在判定圈两侧，横屏取左右、竖屏取上下
         if W > H { catchA0 = 90; catchA1 = 270 }
         else { catchA0 = 0; catchA1 = 180 }
@@ -429,10 +426,9 @@ final class GameplayView: UIView {
         prevRotation = rotation
         rotation = gyro.getDegrees()
 
-        // 设备顺时针角速度：视图旋转角速度反号（invert 再翻一次），并除掉灵敏度折回物理量
+        // 设备顺时针角速度：视图旋转角速度反号（invert 再翻一次）；1° 手机转动 = 1° 画面转动
         if dt > 0.0001 {
-            let sens = max(0.2, settings.gyroSensitivity())
-            let raw = (rotation - prevRotation) / dt / sens * (settings.gyroInvert() ? 1 : -1)
+            let raw = (rotation - prevRotation) / dt * (settings.gyroInvert() ? 1 : -1)
             devSpin += (raw - devSpin) * 0.55
         }
 
@@ -1109,7 +1105,8 @@ final class GameplayView: UIView {
                 drawRotateNote(c, t, nd, p, Float(alpha))
                 continue
             }
-            let scale = 0.55 + 0.45 * Ui.clampF(p, 0, 1)
+            // 近大远小：音符在圆心时几乎缩成一点，越靠近判定圈越大（透视缩放，比例对齐原版）
+            let scale = GameplayView.NOTE_PERSPECTIVE * Ui.clampF(p, 0, 1)
             let size = baseSize * CGFloat(scale)
             let bmp: CGImage?
             switch nd.type {
@@ -1206,7 +1203,8 @@ final class GameplayView: UIView {
     }
 
     private func drawFx(_ c: CGContext) {
-        let base = min(W, H) * 0.095 * 1.66   // 与音符同尺寸
+        // 与音符在判定圈上的最终尺寸保持一致（近大远小放大后的尺寸）
+        let base = min(W, H) * 0.095 * 1.66 * CGFloat(GameplayView.NOTE_PERSPECTIVE)
         for f in fxList {
             let k = f.t / f.life
             let a = CGFloat(f.a + rotation) * .pi / 180

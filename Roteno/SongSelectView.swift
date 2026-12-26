@@ -67,12 +67,13 @@ final class SongSelectView: UIView {
 
     private var rSheetPrimary = CGRect.zero
     private var rSheetGhost = CGRect.zero
-    private var rSens: [CGRect] = [.zero, .zero, .zero, .zero]
     private var rInvert = CGRect.zero
     private var rSfx = CGRect.zero
     private var rLatMinus = CGRect.zero
     private var rLatReset = CGRect.zero
     private var rLatPlus = CGRect.zero
+    private var rCalib = CGRect.zero
+    private var calibView: CalibrationView?
 
     // 导入：目标难度槽位（由谱面声明预选，玩家可改）
     private var rImpDiff: [CGRect] = [.zero, .zero, .zero, .zero]
@@ -824,14 +825,9 @@ final class SongSelectView: UIView {
                 setNeedsDisplay()
                 return
             }
-            for i in 0..<4 {
-                if rSens[i].contains(pt) {
-                    let vals: [Float] = [0.5, 1.0, 1.5, 2.0]
-                    settings.setGyroSensitivity(vals[i])
-                    tick(0.45)
-                    setNeedsDisplay()
-                    return
-                }
+            if rCalib.contains(pt) {
+                openCalibration()
+                return
             }
             if rInvert.contains(pt) {
                 settings.setGyroInvert(!settings.gyroInvert())
@@ -1716,34 +1712,12 @@ final class SongSelectView: UIView {
         }
         Ui.fillRect(c, CGRect(x: x, y: top + Ui.dp(54), width: rx - x, height: 1), col(0x24F0E8DC))
 
-        // —— 旋转灵敏度：一个分段控件
-        let ly = top + Ui.dp(84)
-        Ui.drawText(c, "旋转灵敏度", x: x, y: ly, font: medFont(11), color: col(Ui.TEXT2))
-
-        let sy = ly + Ui.dp(10), shh = Ui.dp(34)
-        let vals: [Float] = [0.5, 1.0, 1.5, 2.0]
-        let labels = ["0.5×", "1.0×", "1.5×", "2.0×"]
-        let cw = totalW / 4
-        Ui.fillRect(c, CGRect(x: x, y: sy, width: totalW, height: shh), col(0xFF101012))
-        for i in 0..<4 {
-            let r = CGRect(x: x + cw * CGFloat(i), y: sy, width: cw, height: shh)
-            rSens[i] = r
-            let on = abs(settings.gyroSensitivity() - vals[i]) < 0.01
-            if on { Ui.fillRect(c, r, col(Ui.ACCENT)) }
-            if i > 0 {
-                Ui.fillRect(c, CGRect(x: x + cw * CGFloat(i), y: sy, width: 1, height: shh), col(0x30F0E8DC))
-            }
-            Ui.textCenter(c, labels[i], r.midX, r.midY + Ui.dp(4), font: boldFont(11.5),
-                          color: on ? col(0xFFFFF6EC) : col(Ui.TEXT2))
-        }
-        Ui.strokeRect(c, CGRect(x: x, y: sy, width: totalW, height: shh), col(0x26F0E8DC), width: Ui.dp(1))
-
         // —— 反向旋转 / 打击音效：方形开关
-        drawSettingSwitch(c, x, rx, top + Ui.dp(154), "反向旋转", settings.gyroInvert(), &rInvert)
-        drawSettingSwitch(c, x, rx, top + Ui.dp(258), "打击音效", settings.sfxEnabled(), &rSfx)
+        drawSettingSwitch(c, x, rx, top + Ui.dp(88), "反向旋转", settings.gyroInvert(), &rInvert)
+        drawSettingSwitch(c, x, rx, top + Ui.dp(136), "打击音效", settings.sfxEnabled(), &rSfx)
 
         // —— 音频延迟补偿：步进器，中间格显示当前值，点中间归零
-        let ly3 = top + Ui.dp(188)
+        let ly3 = top + Ui.dp(170)
         Ui.drawText(c, "音频延迟补偿", x: x, y: ly3, font: medFont(11), color: col(Ui.TEXT2))
 
         let yy3 = ly3 + Ui.dp(10), h3 = Ui.dp(34)
@@ -1761,6 +1735,34 @@ final class SongSelectView: UIView {
         Ui.textCenter(c, "+10", rLatPlus.midX, yy3 + h3 * 0.5 + Ui.dp(4), font: boldFont(11.5), color: col(Ui.TEXT2))
         Ui.textCenter(c, String(format: "%+.0f ms", settings.audioLatency() * 1000),
                       rLatReset.midX, yy3 + h3 * 0.5 + Ui.dp(4.6), font: numFont(13), color: col(Ui.TEXT))
+
+        // —— 延迟校正助手：进入校准页（听节拍点击 6 次自动测量延迟，可再微调）
+        let ry = top + Ui.dp(240), rh = Ui.dp(42)
+        rCalib = CGRect(x: x, y: ry, width: totalW, height: rh)
+        Ui.fillRect(c, rCalib, col(0xFF101012))
+        Ui.strokeRect(c, rCalib, col(0x26F0E8DC), width: Ui.dp(1))
+        Ui.drawText(c, "延迟校正助手", x: x + Ui.dp(12), y: ry + rh * 0.5 + Ui.dp(4.2),
+                    font: medFont(12), color: col(Ui.TEXT))
+        Ui.drawText(c, "前往 ›", x: rx - Ui.dp(12), y: ry + rh * 0.5 + Ui.dp(4.2),
+                    font: boldFont(11.5), color: col(Ui.ACCENT), align: .right)
+    }
+
+    /// 打开全屏「延迟校正助手」（参考原版：听到打击音效时点击按钮 6 次，自动算出音频延迟并可再微调）
+    private func openCalibration() {
+        if calibView != nil { return }
+        stopPreview()
+        tick(0.5)
+        let v = CalibrationView(frame: bounds, settings: settings)
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        v.onClose = { [weak self] in
+            guard let self = self else { return }
+            self.calibView?.removeFromSuperview()
+            self.calibView = nil
+            self.sheetAnim = 1
+            self.setNeedsDisplay()
+        }
+        addSubview(v)
+        calibView = v
     }
 
     /// 方形开关：直角轨道 + 方块滑块

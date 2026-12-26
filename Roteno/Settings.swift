@@ -1,24 +1,11 @@
 import Foundation
 
-/// 全局设置：陀螺仪灵敏度、音频延迟补偿、旋转方向
+/// 全局设置：音频延迟补偿、旋转方向
 final class Settings {
     private let d: UserDefaults
 
     init() {
         d = UserDefaults.standard
-        if d.object(forKey: "roteno_settings.gyro_sens") == nil {
-            d.set(Float(1.0), forKey: "roteno_settings.gyro_sens")
-        }
-    }
-
-    /// 0.5 / 1.0 / 1.5 / 2.0
-    func gyroSensitivity() -> Float {
-        let v = d.float(forKey: "roteno_settings.gyro_sens")
-        return v <= 0 ? 1.0 : v
-    }
-
-    func setGyroSensitivity(_ v: Float) {
-        d.set(v, forKey: "roteno_settings.gyro_sens")
     }
 
     /// 音频延迟补偿（秒），正值表示判定时间整体后移

@@ -26,12 +26,13 @@ RotenoIOS/
     ├─ Ui.swift / UiExt.swift        配色、字体、CoreText 文本、路径/圆弧/渐变/切角矩形绘制
     ├─ Models.swift                  NoteData / ChartData / RotChartParser（.rot 解析校验）/ Res（资源读取）
     ├─ SongLibrary.swift             SongEntry / SongLibrary（内置曲、导入谱面、按曲分组合并、逐难度删除/恢复）
-    ├─ Settings.swift                Settings（灵敏度/延迟/反转/音效开关）/ Records（最佳成绩）/ PracticeConfig
+    ├─ Settings.swift                Settings（延迟/反转/音效开关）/ Records（最佳成绩）/ PracticeConfig
     ├─ AudioEngine.swift             AVAudioEngine+AVAudioPlayerNode PCM 播放，播放头换算游戏时钟、倍速与窗口切片
     ├─ Sfx.swift                     16 节点轮转音效池（AVAudioPCMBuffer，支持变调/音量）
     ├─ Sprites.swift                 音符/命中/星芒贴图（CGImage）加载与绘制
     ├─ RotationInput.swift           CoreMotion 设备姿态 → 绕重力轴偏航角 → 谱面旋转；拖动作等效输入
     ├─ SongSelectView.swift          选曲界面（↔ SongSelectView.java）：列表/曲绘/难度/设置/导入/练习/删除各面板
+    ├─ CalibrationView.swift         延迟校正助手（听音点击 6 次自动测延迟 + 双线重叠节拍可视化 + 滑杆微调）
     └─ GameplayView.swift            游玩界面（↔ GameplayView.java）：绘制、六类音符判定、血条、连击、暂停、结算
 ```
 
@@ -49,7 +50,7 @@ RotenoIOS/
 | `AudioEngine` | `AudioEngine.swift`（WAV 解码、窗口切片、线性重采样倍速、播放头时间、节拍器兜底音轨） |
 | `Sfx` | `Sfx.swift` |
 | `Sprites` | `Sprites.swift`（贴图直接取自安卓包内同一批 PNG） |
-| `GyroController` | `RotationInput.swift`（`CMMotionManager` deviceMotion 四元数 → 偏航角积分） |
+| `GyroController` | `RotationInput.swift`（`CMMotionManager` deviceMotion 四元数 → 偏航角积分；1° 手机转动 = 1° 画面，无灵敏度倍率） |
 | `DebugShot` / `SnapReceiver` | 未移植（安卓侧仅调试用的截屏/快照通道；iOS 保留 `GameplayView.AUTOPLAY`、`FORCE_DRAG`、`debugSetRotation`） |
 
 规则常量全部照搬：判定窗（Tap ±40/±80/±130/早 -170ms；Flick +80/+130；Slide ±130；Catch −170..+80ms & 11°/16°/25°；Rotate −170..+130ms & 250/200/100°/s）、
@@ -69,6 +70,10 @@ RotenoIOS/
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
   3. CoreText 文字上下颠倒：UIKit `draw(_:)` 上下文 y 轴向下，`ctx.textMatrix` 需设 `CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)` 翻转字形（Ui.drawText，一处修复全局生效）；
   4. 横屏刘海/灵动岛遮挡：SongSelectView 与 GameplayView 读取 `safeAreaInsets.left/right/bottom`，列表/工具栏/右侧面板/开始按钮/HUD/进度条/结算卡/暂停面板全部收进水平安全区（无刘海设备 inset=0，与安卓布局一致）。
+  5. 音符近大远小：`drawNotes` 尺寸改为 `1.7 × clamp(p,0,1)`（圆心处趋近 0，判定圈处约 0.27×屏高）；命中特效基准同比放大，保持与判定圈上的音符等大；
+  6. 圆盘比例对齐原版（按原版 iPhone 实机截图测得 R = 0.36 × 屏宽、圆心为整屏中心）：`applyLayout` 改为 `cx = W/2, cy = H/2, R = W*0.36`；
+  7. 删除灵敏度调节：设置面板去掉「旋转灵敏度」分段控件，`RotationInput` 去掉 sensitivity 倍率（偏航角 1:1 累积），`Settings` 移除 `gyro_sensitivity`；
+  8. 新增延迟校正（按示范视频实现 `CalibrationView`）：设置 → 延迟校正助手 → 听到拍音点击圆钮 6 次（取中间 4 次均值为延迟）→ 结果页两条竖线每拍重叠时响重音，可 −/+5ms、拖滑杆或重试，结束校正写入 `audioLatency` 并应用于 AudioEngine 判定时间轴。
 
 给别人用（免费分享包，已打好，在 `E:\iOSDev\share\`）：
 
@@ -79,7 +84,7 @@ RotenoIOS/
 剩余需本人操作：
 
 1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-97444144.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
-2. **真机验收**：文字是否正向、曲库列表/难度/开始、陀螺仪旋转手感（设置里灵敏度/反转/延迟补偿）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
+2. **真机验收**：文字是否正向、圆盘比例、音符近大远小、陀螺仪 1:1 旋转手感、设置里的延迟校正（6 次点击后双线重叠响重音、滑杆微调）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
 

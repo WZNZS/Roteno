@@ -13,7 +13,6 @@ final class RotationInput {
 
     private var target: Float = 0      // 目标旋转角（度）
     private var smooth: Float = 0      // 平滑输出
-    private var sensitivity: Float = 1
     private var invert = false
     private var totalDelta: Float = 0  // 传感器累计变化量，用于检测是否真的在动
 
@@ -21,7 +20,6 @@ final class RotationInput {
         available = mgr.isDeviceMotionAvailable
     }
 
-    func setSensitivity(_ s: Float) { sensitivity = s }
     func setInvert(_ b: Bool) { invert = b }
 
     func start() {
@@ -46,7 +44,7 @@ final class RotationInput {
             let deg = d * 180 / .pi
             if abs(deg) < 0.001 { return }
             self.totalDelta += abs(deg)
-            self.target += (self.invert ? deg : -deg) * self.sensitivity
+            self.target += (self.invert ? deg : -deg)
         }
     }
 
@@ -59,7 +57,7 @@ final class RotationInput {
 
     /// 手指拖动（等效旋转），dx 为像素位移
     func addDrag(_ dx: CGFloat, _ density: CGFloat) {
-        let v = Float(dx) / Float(max(1, density)) * 0.55 * sensitivity * (invert ? -1 : 1)
+        let v = Float(dx) / Float(max(1, density)) * 0.55 * (invert ? -1 : 1)
         target += v
     }
 
