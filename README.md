@@ -70,10 +70,25 @@ RotenoIOS/
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
   3. CoreText 文字上下颠倒：UIKit `draw(_:)` 上下文 y 轴向下，`ctx.textMatrix` 需设 `CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)` 翻转字形（Ui.drawText，一处修复全局生效）；
   4. 横屏刘海/灵动岛遮挡：SongSelectView 与 GameplayView 读取 `safeAreaInsets.left/right/bottom`，列表/工具栏/右侧面板/开始按钮/HUD/进度条/结算卡/暂停面板全部收进水平安全区（无刘海设备 inset=0，与安卓布局一致）。
-  5. 音符近大远小：`drawNotes` 尺寸改为 `1.7 × clamp(p,0,1)`（圆心处趋近 0，判定圈处约 0.27×屏高）；命中特效基准同比放大，保持与判定圈上的音符等大；
+  5. 音符近大远小（第一版线性缩放，已在第三轮改为原版透视，见下）；
   6. 圆盘比例对齐原版（按原版 iPhone 实机截图测得 R = 0.36 × 屏宽、圆心为整屏中心）：`applyLayout` 改为 `cx = W/2, cy = H/2, R = W*0.36`；
-  7. 删除灵敏度调节：设置面板去掉「旋转灵敏度」分段控件，`RotationInput` 去掉 sensitivity 倍率（偏航角 1:1 累积），`Settings` 移除 `gyro_sensitivity`；
+  7. 删除灵敏度调节：设置面板去掉「旋转灵敏度」分段控件，`RotationInput` 去掉 sensitivity 倍率，`Settings` 移除 `gyro_sensitivity`；
   8. 新增延迟校正（按示范视频实现 `CalibrationView`）：设置 → 延迟校正助手 → 听到拍音点击圆钮 6 次（取中间 4 次均值为延迟）→ 结果页两条竖线每拍重叠时响重音，可 −/+5ms、拖滑杆或重试，结束校正写入 `audioLatency` 并应用于 AudioEngine 判定时间轴。
+
+### 第三轮真机反馈修复（陀螺仪倾斜变慢 + 近大远小变形）
+
+**1. 越往垂直方向越慢、转得不顺手 → `RotationInput.swift` 改为「绕屏幕法线的相对扭转角」**
+
+- 旧实现取四元数绕**重力轴**的偏航角：手机平放时等于绕屏幕法线，1:1；但手机一立起来，绕屏幕法线转动的有效角速度只剩 `cos(倾角)`（立到 60° 只剩 50%，接近垂直几乎为 0，且 `pitch→±90°` 出现万向节锁会跳变）——这就是「越往垂直方向越慢、不顺手」。
+- 新实现：以开局姿态 `q0` 为基准求相对旋转 `q_rel = q ⊗ q0⁻¹`，做 swing-twist 分解取绕设备 z 轴（屏幕法线）的扭转角 `2·atan2(z, w)`。平放时与指南针式旋转完全等价；立起来 / 任意倾斜握持都是 1:1，不再随倾角衰减，也没有万向节锁。相对姿态求解不靠积分，长时间不漂移。
+- 手感：一阶平滑时间常数由 45ms（`k = dt·22`）降到 12ms（`k = 1 − e^(−dt/0.012)`），采样 120Hz；`RotationInput.spinRate()` 直接给出陀螺仪绕屏幕法线的角速度（顺时针为正，与 invert 无关），`GameplayView.update` 的 `devSpin` 改用它，Rotate 音符转速判定不再被平滑拖低。
+
+**2. 近大远小变形 → 还原原版透视映射**
+
+- 对原版截图里 7 个连续音符环做测量（圆心、外径）：距圆心距离 `r` 的倒数与时间严格线性（拟合误差 <2%），且外径 `d ∝ r`（`d/r = 0.45~0.47` 恒定），第 8 个已过判定圈的音符落在 `1.97R` 处与公式吻合 → 原版是**真透视**而非线性缩放：
+  `r(p) = R · s / (1 − (1 − s)·p)`，`s = 0.25`（出生在 `0.25R`、大小为判定圈处的 25%，`p=1` 到判定圈，过圈后迅速加速飞出屏幕）。
+- 旧实现 `scale = 1.7 × p`、`r = p × R` 是匀速线性锥：圆心处缩成 0，中段（p≈0.5~0.75）音符比原版大 1.4~2.2 倍、与位置的比例关系不对，所以看起来「变形」。
+- 新实现 `perspectiveRadius(p)` / `perspectiveScale`：位置与尺寸共用同一透视因子，`drawNotes`、BothTap 连线、Rotate 扩散环、边缘方向提示全部改用该半径；判定圈处尺寸保持 `NOTE_PERSPECTIVE = 1.7` 不变，命中特效基准不变。
 
 给别人用（免费分享包，已打好，在 `E:\iOSDev\share\`）：
 

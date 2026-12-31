@@ -31,8 +31,11 @@ final class GameplayView: UIView {
     private static let FLICK_PP: Float = 0.080    // Flick Perfect+ 0~+80ms（只判迟到侧）
     /// Flick 贴图整体压到 0.88
     private static let FLICK_SCALE: Float = 0.88
-    /// 音符近大远小：判定圈处的放大倍率（圆心处按比例缩到 0，越近越大）
+    /// 音符近大远小：判定圈处的放大倍率
     private static let NOTE_PERSPECTIVE: Float = 1.7
+    /// 原版透视的出生比例：音符在 p=0 时位于 0.25R 处，大小 = 判定圈处的 25%
+    /// （由原版逐帧实测反推：等时距音符的 1/距圆心距离 与时间成线性、直径 ∝ 距圆心距离）
+    private static let NOTE_SPAWN_R: Float = 0.25
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
     private static let MATCH_ANGLE: Float = 16    // 角度容差（度）
@@ -426,10 +429,9 @@ final class GameplayView: UIView {
         prevRotation = rotation
         rotation = gyro.getDegrees()
 
-        // 设备顺时针角速度：视图旋转角速度反号（invert 再翻一次）；1° 手机转动 = 1° 画面转动
+        // 设备顺时针角速度（度/秒）：直接取陀螺仪绕屏幕法线的角速度，不受 invert 影响
         if dt > 0.0001 {
-            let raw = (rotation - prevRotation) / dt * (settings.gyroInvert() ? 1 : -1)
-            devSpin += (raw - devSpin) * 0.55
+            devSpin += (gyro.spinRate() - devSpin) * 0.55
         }
 
         // BothTap 半击超时清理
@@ -1065,6 +1067,14 @@ final class GameplayView: UIView {
         Ui.fillPath(c, p, color)
     }
 
+    /// 原版透视半径：r(p) = R · s / (1 − (1 − s)·p)，s = 0.25。
+    /// p=0 时在 0.25R 处，p=1 时到达判定圈；速度随 p 递增（越靠近镜头越快），过判定圈后迅速飞出屏幕。
+    private func perspectiveRadius(_ p: Float) -> CGFloat {
+        let s = GameplayView.NOTE_SPAWN_R
+        let q = min(max(p, 0), 1.25)
+        return R * CGFloat(s / (1 - (1 - s) * q))
+    }
+
     private func drawNotes(_ c: CGContext, _ t: Float) {
         let baseSize = min(W, H) * 0.095
 
@@ -1091,23 +1101,23 @@ final class GameplayView: UIView {
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
             let p = dt / nd.travelTime
-            if p > 1.30 { continue }
+            if p > 1.25 { continue }
             if nd.state == NoteData.ST_HOLDING { continue }
 
-            let r = CGFloat(p) * R
+            let r = perspectiveRadius(p)
             let screenAngle = nd.angle + rotation
             let a = CGFloat(screenAngle) * .pi / 180
             let x = cx + sin(a) * r
             let y = cy - cos(a) * r
 
-            let alpha = Ui.clamp(r / (R * 0.22), 0.38, 1)
+            let alpha: CGFloat = 1
             if nd.type == NoteData.TYPE_ROTATE {
                 drawRotateNote(c, t, nd, p, Float(alpha))
                 continue
             }
-            // 近大远小：音符在圆心时几乎缩成一点，越靠近判定圈越大（透视缩放，比例对齐原版）
-            let scale = GameplayView.NOTE_PERSPECTIVE * Ui.clampF(p, 0, 1)
-            let size = baseSize * CGFloat(scale)
+            // 近大远小：直径始终 ∝ 距圆心距离（与原版一致），到判定圈时放大到 NOTE_PERSPECTIVE 倍
+            let scale = CGFloat(GameplayView.NOTE_PERSPECTIVE) * (r / R)
+            let size = baseSize * scale
             let bmp: CGImage?
             switch nd.type {
             case NoteData.TYPE_BOTH: bmp = Sprites.both
@@ -1137,7 +1147,7 @@ final class GameplayView: UIView {
             let p = dt / nd.travelTime
             if p > 1.3 { continue }
             if GameplayView.angleDelta(nd.angle, o.angle) > 120 { continue }
-            let r = CGFloat(p) * R
+            let r = perspectiveRadius(p)
             let a1 = CGFloat(nd.angle + rotation) * .pi / 180
             let a2 = CGFloat(o.angle + rotation) * .pi / 180
             let x1 = cx + sin(a1) * r, y1 = cy - cos(a1) * r
@@ -1164,7 +1174,7 @@ final class GameplayView: UIView {
     private func drawRotateNote(_ c: CGContext, _ t: Float, _ nd: NoteData, _ p: Float, _ al: Float) {
         let cw = nd.dir > 0
         let colv: UInt32 = cw ? 0xFFE0457A : 0xFF45B6E8
-        let r = max(Ui.dp(10), CGFloat(Ui.clampF(p, 0, 1.2)) * R)
+        let r = max(Ui.dp(10), perspectiveRadius(p))
 
         // 细环底
         Ui.strokeCircle(c, cx: cx, cy: cy, r: r, uiColor(colv, alpha: CGFloat(0.32 * al)), width: Ui.dp(1.2))
@@ -1253,10 +1263,10 @@ final class GameplayView: UIView {
             let dt = nd.hitTime - t
             if dt < -0.05 { continue }
             if dt > 2.6 { break }
-            let p = Ui.clampF((t - nd.spawnTime) / nd.travelTime, 0, 1.2)
+            let p = Ui.clampF((t - nd.spawnTime) / nd.travelTime, 0, 1.25)
             let a = CGFloat(nd.angle + rotation) * .pi / 180
-            let x = cx + sin(a) * CGFloat(p) * R
-            let y = cy - cos(a) * CGFloat(p) * R
+            let x = cx + sin(a) * perspectiveRadius(p)
+            let y = cy - cos(a) * perspectiveRadius(p)
             let m = Ui.dp(30)
             let safeL = insetLeft + m, safeR = W - insetRight - m
             let safeT = insetTop + m, safeB = H - insetBottom - m
