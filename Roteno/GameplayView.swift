@@ -42,8 +42,9 @@ final class GameplayView: UIView {
     private static let PERSP_D: Float = 3.2
     private static let PERSP_TRAVEL_Z: Float = 20.0
     private static let PERSP_MAX_P: Float = 1 + 3.2 / 20 - 0.004
-    /// 过圈飞出时的径向拉伸增速（原版过圈大音符观感校准）
-    private static let FLY_STRETCH: Float = 4.0
+    /// 官方音符预制体缩放（TapNote/SlideNote 等 scale=(-1.7,1.4)，官方 APK 反编译）：
+    /// 径向:切向 = 1.7:1.4 = 1.2143（白环屏幕宽高比），X 镜像，无过圈附加拉伸
+    private static let NOTE_STRETCH: Float = 1.7 / 1.4
     /// 轨道光柱（TrackGuideManagerV2）：楔形全宽 15°（NoteTrackGuideDeg=15, ±PlusOrNegativeDeg=7），
     /// 从圆心到音符当前位置；音符判定前 1.5s 出现（TrackGuideAppearTime），0.1s 淡入
     private static let GUIDE_HALF_DEG: Float = 7.5
@@ -1179,10 +1180,10 @@ final class GameplayView: UIView {
                 Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * CGFloat(GameplayView.FLICK_SCALE),
                                 CGFloat(screenAngle), alpha: alpha)
             } else if nd.type == NoteData.TYPE_TAP || nd.type == NoteData.TYPE_BOTH {
-                // 原版实测：入场音符为正圆（耳朵/光条随盘面旋转，deg=屏幕角+90）；
-                // 飞过判定圈后沿半径方向越拉越宽（fly-past 拉伸），切向始终 = 0.457·r
-                let fly = p > 1 ? 1 + CGFloat(GameplayView.FLY_STRETCH * (p - 1)) : 1
-                Sprites.drawAniso(c, bmp, cx: x, cy: y, w: size * fly, h: size,
+                // 官方预制体缩放 (-1.7, 1.4)：径向 1.7 / 切向 1.4（白环宽高比 1.214）、X 镜像、随盘面旋转
+                // 白环：径向 = 0.457·r、切向 = 0.457·r/1.2143，恒定不随 p 变化（官方 GetNoteScale 恒定）
+                Sprites.drawAniso(c, bmp, cx: x, cy: y,
+                                  w: -size, h: size / CGFloat(GameplayView.NOTE_STRETCH),
                                   CGFloat(screenAngle + 90), alpha: alpha)
             } else {
                 Sprites.draw(c, bmp, cx: x, cy: y, size: size, alpha: alpha)
@@ -1244,7 +1245,8 @@ final class GameplayView: UIView {
     /// Rotate：从圆心向判定圈扩散的一圈人字箭头环（红=顺时针，蓝=逆时针）
     private func drawRotateNote(_ c: CGContext, _ t: Float, _ nd: NoteData, _ p: Float, _ al: Float) {
         let cw = nd.dir > 0
-        let colv: UInt32 = cw ? 0xFFE0457A : 0xFF45B6E8
+        // 官方 RotateNote 颜色（RotateNoteCreator）：右/顺时针 = #FF3380，左/逆时针 = #55DFFF
+        let colv: UInt32 = cw ? 0xFFFF3380 : 0xFF55DFFF
         let r = max(Ui.dp(10), perspectiveRadius(p))
 
         // 细环底

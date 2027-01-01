@@ -88,8 +88,9 @@ enum Sprites {
             if let img = loadImage("hud/\(file).png") { hudRanks[key] = img }
         }
         // 官方白模染色：Rotate 雪佛龙（红/蓝）与中央菱形（青/金）
-        hudChevronRed = tinted(loadImage("hud/rotate_red.png"), UIColor(red: 0.88, green: 0.27, blue: 0.48, alpha: 1))
-        hudChevronBlue = tinted(loadImage("hud/rotate_blue.png"), UIColor(red: 0.27, green: 0.71, blue: 0.91, alpha: 1))
+        // 颜色取自官方 RotateNoteCreator：rightColor #FF3380、leftColor #55DFFF
+        hudChevronRed = tinted(loadImage("hud/rotate_red.png"), UIColor(red: 1.0, green: 0.20, blue: 0.506, alpha: 1))
+        hudChevronBlue = tinted(loadImage("hud/rotate_blue.png"), UIColor(red: 0.333, green: 0.875, blue: 1.0, alpha: 1))
         hudDiamondCyan = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.36, green: 0.81, blue: 0.91, alpha: 1))
         hudDiamondGold = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.91, green: 0.75, blue: 0.41, alpha: 1))
     }
@@ -129,7 +130,7 @@ enum Sprites {
     /// 可见白环宽 = 0.927 × w、高 = 0.927 × h。
     static func drawAniso(_ ctx: CGContext, _ img: CGImage?, cx: CGFloat, cy: CGFloat,
                           w: CGFloat, h: CGFloat, _ deg: CGFloat, alpha: CGFloat = 1) {
-        guard let img = img, alpha > 0.001, w > 0.5, h > 0.5 else { return }
+        guard let img = img, alpha > 0.001, abs(w) > 0.5, h > 0.5 else { return }
         ctx.saveGState()
         ctx.setAlpha(alpha)
         ctx.translateBy(x: cx, y: cy)
