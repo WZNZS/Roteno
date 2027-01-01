@@ -1320,23 +1320,25 @@ final class GameplayView: UIView {
         // 细环底
         Ui.strokeCircle(c, cx: cx, cy: cy, r: r, uiColor(colv, alpha: CGFloat(0.32 * al)), width: Ui.dp(1.2))
 
-        // 箭头环：官方雪佛龙白模染色（14×128 弧段；官方 _MainTex tiling Y=-30 → 全环 30 段）
+        // 箭头环：官方 RotateRing 原图（103x200，尖端朝上）；_MainTex tiling Y=-30 → 全环 30 段，
+        // 每段贴图 200px 对应切向弧长 2πr/30，103px 对应径向厚度；尖端指向旋转方向
         let cnt = 30
         let spin = t * (cw ? 55 : -55)
-        let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
-        let colr = uiColor(colv, alpha: CGFloat(0.90 * al))
-        let lw = Ui.dp(1.2) + sz * 0.30
-        let chev = cw ? Sprites.hudChevronRed : Sprites.hudChevronBlue
         if let chev = chev {
+            let segLen = 2 * .pi * r / CGFloat(cnt)
+            let sc = segLen / 200 * 1.12
             for k in 0..<cnt {
                 let ang = spin + Float(k) * (360 / Float(cnt)) + rotation
                 let ar = CGFloat(ang) * .pi / 180
                 let px = cx + sin(ar) * r, py = cy - cos(ar) * r
-                // 尖头指向旋转方向：cw 时 deg = ang−180，ccw 时 deg = ang
-                let deg = CGFloat(ang + (cw ? -180 : 0))
-                Sprites.drawRot(c, chev, cx: px, cy: py, size: sz * 0.34, deg, alpha: CGFloat(0.90 * al))
+                // 贴图尖端(上方)旋转后指向切向旋转方向：cw=ang+90，ccw=ang-90
+                let deg = CGFloat(ang + (cw ? 90 : -90))
+                Sprites.drawAniso(c, chev, cx: px, py: py, w: 103 * sc, h: 200 * sc, deg, alpha: CGFloat(0.95 * al))
             }
         } else {
+            let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
+            let colr = uiColor(colv, alpha: CGFloat(0.90 * al))
+            let lw = Ui.dp(1.2) + sz * 0.30
             for k in 0..<cnt {
                 let ang = spin + Float(k) * (360 / Float(cnt)) + rotation
                 let ar = CGFloat(ang) * .pi / 180

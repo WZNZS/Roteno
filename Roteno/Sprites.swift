@@ -90,10 +90,10 @@ enum Sprites {
         for (key, file) in rankFiles {
             if let img = loadImage("hud/\(file).png") { hudRanks[key] = img }
         }
-        // 官方白模染色：Rotate 雪佛龙（红/蓝）与中央菱形（青/金）
-        // 颜色取自官方 RotateNoteCreator：rightColor #FF3380、leftColor #55DFFF
-        hudChevronRed = tinted(loadImage("hud/rotate_red.png"), UIColor(red: 1.0, green: 0.20, blue: 0.506, alpha: 1))
-        hudChevronBlue = tinted(loadImage("hud/rotate_blue.png"), UIColor(red: 0.333, green: 0.875, blue: 1.0, alpha: 1))
+        // Rotate 雪佛龙：官方 RotateRing 原图（自带粉/青渐变，不做平涂染色）
+        // 蓝版由红版按 #55DFFF 亮度映射生成；此前的 rotate_red/blue.png 切片 alpha 全 0（提取失败）已废弃
+        hudChevronRed = loadImage("hud/rotate_ring_red.png")
+        hudChevronBlue = loadImage("hud/rotate_ring_blue.png")
         hudDiamondCyan = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.36, green: 0.81, blue: 0.91, alpha: 1))
         hudDiamondGold = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.91, green: 0.75, blue: 0.41, alpha: 1))
     }
