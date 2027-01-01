@@ -123,3 +123,18 @@ RotenoIOS/
 - 新增 `Sprites.drawAniso`（各向异性绘制）：音符贴图随盘面旋转（deg=屏幕角+90，耳朵/中央光条垂直于半径方向），入场正圆、过圈沿径向拉伸。
 - 音符间距说明：原版等时距音符 Δ≈0.06·travelTime（此前的 0.14 是归一化基准选错所致，仅影响模拟图，游戏内间距来自谱面数据，不受影响）。
 
+
+### 第六轮：官方 APK 逆向——渲染模型整体对齐（完全照搬原版）
+
+- 用户提供官方包《旋转音律_3.1.0.apk》（Unity IL2CPP）。工具链：Il2CppDumper 6.7.46（dump.cs / script.json / DummyDll）+ UnityPy 1.25.3（bundle 场景/贴图全量可读）+ capstone（ARM64 反汇编）。
+- **运动模型（反汇编 MovementTypeDefaultNewNoFadeSpawn + RhythmGame.unity 场景）**：
+  - 判定圈半径 **5.0**（z=0 平面，get_HitCircleRadius 硬编码）；音符出生半径 **2.5**、z=**20**（GetNoteStartPosition）；
+  - 位置线性插值（GetNotePosition = lerp(start,end,p)），世界尺寸恒定（GetNoteScale 不随 p）——**近大远小全部来自真实透视**；
+  - 场景相机 FOV **90°**、z=**-3.2**（直接读场景 Camera 组件）；
+  - 屏幕半径比 = **0.5(1+p)·3.2 / (3.2 + 20(1−p))**（与 8 枚实测音符比例逐点吻合，p=1.16 时 depth→0 音符冲出屏幕）；
+  - NoFadeSpawn：音符全程不透明（alpha 恒 255，"修复了平面音符移动模式被移除"即 3.1.0 的移动模式设置 Mode3D/Mode2D）。
+- **轨道光柱 = TrackGuideManagerV2**：360 度每度一条、音符按 **±7.5°（15° 全宽）** 分配楔形 MeshRenderer（1DegTrackGuide），从圆心画到音符当前位置（UseNotePositionForTrailRender），音符判定前 **1.5s** 出现（TrackGuideAppearTime）、**0.1s** 淡入，sortingOrder **-20001** 垫底。
+- **遮盖关系**：音符是 3D 对象按深度排序——越大（越近）越后画，自动"大的盖小的"。
+- **判定文字**：原版命中显示 PERFECT+/PERFECT 等竖排评级文本（金币色、斜体、描边），已在 drawFx 中以原生文本复刻（P+ 金 / P 银 / GREAT 绿 / MISS 红）。
+- 皮肤资源结构：NoteSkinSO（circular/circularlegacy/flat/long/classic）含 tilt3d、extraScaleValue=1.2 字段；命中特效、判定贴图由皮肤 SO 的 particlePrefabCollection 提供（后续可继续搬）。
+- 逆向工作目录：E://Roteno//official（ext/libil2cpp.so、global-metadata.dat、dump.cs、bundle 场景 JSON、提取贴图）。
