@@ -968,7 +968,7 @@ final class GameplayView: UIView {
         // 背景：盘外深蓝夜色，盘内星空 + 地平线暖光（官方实机样式）
         Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xFF0A0E19))
         c.saveGState()
-        c.addEllipsePath(CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2))
+        c.addEllipse(in: CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2))
         c.clip()
         Ui.linearGradient(c, clip: CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2),
                           colors: [uiColor(0xFF0F1B3C), uiColor(0xFF262C58), uiColor(0xFF454070),
