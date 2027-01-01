@@ -36,15 +36,18 @@ final class GameplayView: UIView {
     private static let NOTE_D_RATIO: Float = 0.457
     /// 音符贴图里「外白环直径」占「短边贴合框」的比例（tap.png 实测 230/248）
     private static let NOTE_RING_FILL: Float = 0.927
-    /// 原版透视的出生比例：音符在 p=0 时位于 0.11R 处，大小 = 判定圈处的 11%（出生 → 判定圈放大 9 倍）。
-    /// 由原版截图 8 个等时距音符反推：1/r 与编号严格线性（k_zero = 8.05 处 r→∞），
-    /// 最左一枚正落在出生点（r = 0.111R、d = 0.111 × 判定圈尺寸），相邻间隔 Δ = 0.14·travelTime。
-    private static let NOTE_SPAWN_R: Float = 0.11
-    /// 过圈飞出时的径向拉伸增速（原版实测：入场音符为正圆——224×224、148×152；
-    /// 飞过判定圈后沿半径方向越拉越宽，p≈1.06 的过圈大音符宽 ≈1.24× 切向）
+    /// 原版真 3D 透视（官方 APK 逆向：MovementTypeDefaultNewNoFadeSpawn + RhythmGame 场景相机）：
+    /// 判定圈半径 5.0（z=0 平面）；音符出生半径 2.5、z=20；相机 FOV 90°、z=-3.2。
+    /// 屏幕半径比 = 0.5(1+p)·D / (D + 20(1−p))，p=1 到判定圈，depth→0 于 p=1+D/20（过圈冲出）。
+    private static let PERSP_D: Float = 3.2
+    private static let PERSP_TRAVEL_Z: Float = 20.0
+    private static let PERSP_MAX_P: Float = 1 + 3.2 / 20 - 0.004
+    /// 过圈飞出时的径向拉伸增速（原版过圈大音符观感校准）
     private static let FLY_STRETCH: Float = 4.0
-    /// 串向连接光柱厚度 = 0.14 × 音符切向高度（原版截图实测：间隙亮蓝束，RGB≈0,147,255，向内渐细）
-    private static let NOTE_PILLAR: Float = 0.14
+    /// 轨道光柱（TrackGuideManagerV2）：楔形全宽 15°（NoteTrackGuideDeg=15, ±PlusOrNegativeDeg=7），
+    /// 从圆心到音符当前位置；音符判定前 1.5s 出现（TrackGuideAppearTime），0.1s 淡入
+    private static let GUIDE_HALF_DEG: Float = 7.5
+    private static let TRACK_GUIDE_APPEAR: Float = 1.5
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
     private static let MATCH_ANGLE: Float = 16    // 角度容差（度）
@@ -1076,12 +1079,13 @@ final class GameplayView: UIView {
         Ui.fillPath(c, p, color)
     }
 
-    /// 原版透视半径：r(p) = R · s / (1 − (1 − s)·p)，s = 0.11。
-    /// p=0 时在 0.11R 处，p=1 时到达判定圈；速度随 p 递增（越靠近镜头越快），过判定圈后迅速飞出屏幕。
+    /// 原版真 3D 透视半径：屏幕半径比 = 0.5(1+p)·D/(D + 20(1−p))（官方逆向公式）。
+    /// p=0 出生在 0.069R（半径 2.5/5、深度 23.2），p=1 到判定圈，p→1.16 时深度→0 加速冲出屏幕。
     private func perspectiveRadius(_ p: Float) -> CGFloat {
-        let s = GameplayView.NOTE_SPAWN_R
-        let q = min(max(p, 0), 1.115)   // p→1.124 时 r→∞，截断避免负半径
-        return R * CGFloat(s / (1 - (1 - s) * q))
+        let q = min(max(p, 0), GameplayView.PERSP_MAX_P)
+        let D = GameplayView.PERSP_D
+        let ratio = 0.5 * (1 + q) * D / (D + GameplayView.PERSP_TRAVEL_Z * (1 - q))
+        return R * CGFloat(ratio)
     }
 
     private func drawNotes(_ c: CGContext, _ t: Float) {
@@ -1105,39 +1109,28 @@ final class GameplayView: UIView {
             drawWedge(c, nd.angle + rotation, uiColor(colv, alpha: CGFloat(base * inten)), 5.4)
         }
 
-        // 串向光柱（原版实测）：每枚 Tap/Both 向内拖一根高亮蓝束，厚度 ≈ 0.14 × 音符切向高度、
-        // 由外向内渐细。长度 = 它与同车道下一枚音符的谱面间距（静态量，钳在 0.03~0.10·travelTime）：
-        // 密集时正好桥接到前一枚音符；邻居被判定消失/飞出时长度不变，不会出现"断半截"。
-        // 画在音符贴图之下。
-        let pillarHalf = CGFloat(GameplayView.NOTE_PILLAR) / 2
-        for i in 0..<chart.notes.count {
-            let nd = chart.notes[i]
+        // 轨道光柱（原版 TrackGuideManagerV2）：每枚 Tap/Both 一条 15° 楔形光束，
+        // 从圆心到音符当前位置（音符未出生时到出生点），判定前 1.5s 出现、0.1s 淡入、
+        // 过圈后随音符冲出（0.10 内淡出）。画在所有音符之下（原版 sorting=-20001）。
+        for nd in chart.notes {
             if nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
-            if nd.state == NoteData.ST_HOLDING { continue }
-            let dt = t - nd.spawnTime
-            if dt < 0 { continue }
-            let p = dt / nd.travelTime
-            if p > 1.115 { continue }
-            var span: Float = 0.06
-            for j in (i + 1)..<chart.notes.count {
-                let o2 = chart.notes[j]
-                if GameplayView.angleDelta(o2.angle, nd.angle) <= 4 {
-                    let d = p - (t - o2.spawnTime) / o2.travelTime
-                    if d > 0.005 { span = min(max(d, 0.03), 0.10) }
-                    break
-                }
-            }
+            let dtHit = nd.hitTime - t
+            if dtHit > GameplayView.TRACK_GUIDE_APPEAR { continue }
+            var fadeIn = Ui.clampF((GameplayView.TRACK_GUIDE_APPEAR - dtHit) / 0.1, 0, 1)
+            var p = (t - nd.spawnTime) / nd.travelTime
+            if p > GameplayView.PERSP_MAX_P { continue }
+            if nd.state == NoteData.ST_HOLDING { p = 1 }   // 按住的音符光柱固定到判定圈
+            if p > 1 { fadeIn *= Ui.clampF(1 - (p - 1) / 0.10, 0, 1) }
+            if fadeIn <= 0.01 { continue }
             let r = perspectiveRadius(p)
-            let rIn = perspectiveRadius(p - span)
-            if rIn >= r { continue }
-            let hOut = CGFloat(GameplayView.NOTE_D_RATIO) * r
-            let hIn = CGFloat(GameplayView.NOTE_D_RATIO) * rIn
+            if r <= 0 { continue }
             let aRad = CGFloat(nd.angle + rotation) * .pi / 180
-            let wO = hOut * pillarHalf, wI = hIn * pillarHalf
-            drawPillar(c, a: aRad, r1: r, w1: wO * 2.1, r2: rIn, w2: wI * 2.1,
-                       col: uiColor(0xFF0894FF, alpha: 0.30))
-            drawPillar(c, a: aRad, r1: r, w1: wO, r2: rIn, w2: wI,
-                       col: uiColor(0xFF0894FF, alpha: 0.88))
+            let half = CGFloat(GameplayView.GUIDE_HALF_DEG) * .pi / 180
+            let wGlow = r * tan(half), wCore = r * tan(half * 0.5)
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow,
+                       col: uiColor(0xFF0894FF, alpha: 0.30 * fadeIn))
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wCore,
+                       col: uiColor(0xFF0894FF, alpha: 0.85 * fadeIn))
         }
 
         // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
@@ -1228,9 +1221,9 @@ final class GameplayView: UIView {
         }
     }
 
-    /// 串向光柱：沿角度 a 的半径方向、从 r1 到 r2 的渐细四边形（w1/w2 为切向半宽）
+    /// 串向光柱/楔形轨道：沿角度 a 的半径方向、从 r1 到 r2 的渐细四边形（w1/w2 为切向半宽）
     private func drawPillar(_ c: CGContext, a: CGFloat, r1: CGFloat, w1: CGFloat, r2: CGFloat, w2: CGFloat, col: UIColor) {
-        if r2 >= r1 || w1 <= 0 { return }
+        if r2 <= r1 || w2 <= 0 { return }
         let ca = cos(a), sa = sin(a)
         func pt(_ rr: CGFloat, _ ww: CGFloat) -> CGPoint {
             CGPoint(x: cx + sa * rr + ca * ww, y: cy - ca * rr + sa * ww)
@@ -1327,7 +1320,50 @@ final class GameplayView: UIView {
                     Sprites.draw(c, Sprites.star, cx: x, cy: y, size: min(W, H) * 0.24 * sc, alpha: qq * 0.9)
                 }
             }
+            // 判定文字（原版：沿切向竖排的评级文本，入场弹大后随特效淡出）
+            if k < 0.85 {
+                let q = min(max((k - 0.10) / 0.16, 0), 1)   // 0.10 → 0.26 弹入
+                let pop = CGFloat(1 + 0.5 * (1 - q) * (1 - q))
+                let fade = CGFloat(1 - Ui.clampF((k - 0.55) / 0.30, 0, 1))
+                let rating: (String, UIColor)
+                switch f.type {
+                case GameplayView.J_PP: rating = ("PERFECT+", UIColor(red: 1.00, green: 0.82, blue: 0.25, alpha: 1))
+                case GameplayView.J_PERFECT: rating = ("PERFECT", UIColor(red: 0.92, green: 0.94, blue: 1.00, alpha: 1))
+                case GameplayView.J_GOOD: rating = ("GREAT", UIColor(red: 0.55, green: 0.88, blue: 0.55, alpha: 1))
+                default: rating = ("MISS", UIColor(red: 0.85, green: 0.45, blue: 0.45, alpha: 1))
+                }
+                drawRating(c, text: rating.0, color: rating.1, cx: x, cy: y,
+                           size: min(W, H) * 0.058 * pop, alpha: fade)
+            }
         }
+    }
+
+    /// 评级文字：沿切向竖排（自下而上），带描边阴影，模仿原版 PERFECT+ 观感
+    private func drawRating(_ c: CGContext, text: String, color: UIColor, cx: CGFloat, cy: CGFloat, size: CGFloat, alpha: CGFloat) {
+        guard alpha > 0.01 else { return }
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        let shadow = NSShadow()
+        shadow.shadowColor = UIColor(red: 0, green: 0, blue: 0, alpha: 0.55)
+        shadow.shadowOffset = CGSize(width: 1.5, height: 1.5)
+        shadow.shadowBlurRadius = 2.5
+        let attr: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: size, weight: .heavy),
+            .foregroundColor: color,
+            .paragraphStyle: para,
+            .shadow: shadow,
+            .obliqueness: 0.18   // 斜体，贴近原版评级字型
+        ]
+        let ns = NSAttributedString(string: text, attributes: attr)
+        let sz = ns.size()
+        UIGraphicsPushContext(c)
+        c.saveGState()
+        c.translateBy(x: cx, y: cy)
+        c.rotate(by: -.pi / 2)          // 竖排：文字自下而上
+        c.setAlpha(alpha)
+        ns.draw(at: CGPoint(x: -sz.width / 2, y: -sz.height / 2))
+        c.restoreGState()
+        UIGraphicsPopContext()
     }
 
     private func drawEdgeHints(_ c: CGContext, _ t: Float) {
