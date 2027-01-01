@@ -1021,8 +1021,10 @@ final class GameplayView: UIView {
 
     private func drawRing(_ c: CGContext, _ t: Float) {
         let baseA: CGFloat = 0.9
-        let glowCol = missFlash > 0 ? uiColor(0xFFA83020, alpha: 0.35 * CGFloat(missFlash)) : col(0x33D2452A)
-        Ui.strokeCircle(c, cx: cx, cy: cy, r: R, glowCol, width: Ui.dp(14))
+        // 官方判定圈为纯白色，红色底晕只在 Miss 瞬间出现
+        if missFlash > 0 {
+            Ui.strokeCircle(c, cx: cx, cy: cy, r: R, uiColor(0xFFA83020, alpha: 0.35 * CGFloat(missFlash)), width: Ui.dp(14))
+        }
         let ringCol = missFlash > 0 ? uiColor(0xFFB33A28, alpha: baseA) : col(0xE6F2ECE1)
         Ui.strokeCircle(c, cx: cx, cy: cy, r: R, ringCol, width: Ui.dp(2.2))
 
@@ -1209,10 +1211,12 @@ final class GameplayView: UIView {
             case NoteData.TYPE_CATCH: bmp = Sprites.catchNote
             default: bmp = Sprites.tap
             }
-            // 青色辉光（官方：音符自带光环，越靠近判定圈越亮）
-            let glowA = 0.14 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))
-            Ui.fillCircle(c, cx: x, cy: y, r: size * 0.95, uiColor(0xFF2FB8F0, alpha: glowA * 0.30))
-            Ui.fillCircle(c, cx: x, cy: y, r: size * 0.62, uiColor(0xFF2FB8F0, alpha: glowA * 0.50))
+            // 青色辉光（官方：音符自带柔和光环，越靠近判定圈越亮）——径向渐变
+            let glowA = 0.12 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))
+            let g = size * 1.05
+            Ui.radialGradient(c, clip: CGRect(x: x - g, y: y - g, width: g * 2, height: g * 2),
+                              colors: [uiColor(0xFF2FB8F0, alpha: glowA), uiColor(0x002FB8F0)],
+                              locations: [0, 1], center: CGPoint(x: x, y: y), radius: g)
             if nd.type == NoteData.TYPE_FLICK {
                 // 光刃沿半径方向：盘面与 Tap 同径，上下光束探出绘制框
                 Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * CGFloat(GameplayView.FLICK_SCALE),
@@ -1489,7 +1493,8 @@ final class GameplayView: UIView {
 
     private func drawCenter(_ c: CGContext, _ t: Float) {
         // 中央菱形 = 官方样式：深色菱形 + 白色暂停双杠（同时是暂停热区）
-        let half = Ui.dp(56)
+        // 官方实机比例：菱形宽 ≈ 8.9% 屏宽 → half ≈ dp(38)
+        let half = Ui.dp(38)
         let d = CGMutablePath()
         d.move(to: CGPoint(x: cx, y: cy - half))
         d.addLine(to: CGPoint(x: cx + half * 1.06, y: cy))
@@ -1498,7 +1503,7 @@ final class GameplayView: UIView {
         d.closeSubpath()
         Ui.fillPath(c, d, col(0xE60D1016))
         Ui.strokePath(c, d, uiColor(0xFFFFFFFF, alpha: 0.20), width: Ui.dp(1.2), cap: .round)
-        let bw = Ui.dp(5), bh = Ui.dp(20), gap = Ui.dp(7)
+        let bw = Ui.dp(4), bh = Ui.dp(18), gap = Ui.dp(6)
         Ui.fillRect(c, CGRect(x: cx - gap / 2 - bw, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
         Ui.fillRect(c, CGRect(x: cx + gap / 2, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
     }
@@ -1551,10 +1556,10 @@ final class GameplayView: UIView {
         let digits = String(format: "%07d", max(0, score))
         var sb = ""
         for (i, ch) in digits.enumerated() {
-            if i > 0 { sb.append(" ") }
+            if i > 0 { sb.append("  ") }   // 官方：数字宽间距排开
             sb.append(ch)
         }
-        Ui.textCenter(c, sb, cx, y - Ui.dp(1), font: numFont(Ui.dp(19)), color: col(0xFFF2ECE1),
+        Ui.textCenter(c, sb, cx, y - Ui.dp(1), font: numFont(Ui.dp(14)), color: col(0xFFF2ECE1),
                       shadow: (Ui.dp(8), uiColor(0x66000000)))
 
         // Clear Rate：分数正下方的细条，70% 处为通关线
@@ -1608,10 +1613,10 @@ final class GameplayView: UIView {
         Ui.drawText(c, song.title, x: leftX, y: titleY, font: fSmall, color: uiColor(0xD9F2ECE1))
         Ui.textRight(c, "Lv. \(song.level(diff))", rightX, baseY - Ui.dp(26), font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
 
-        // 右下：连击数（官方位置：右下角大数字）
+        // 右下：连击数（官方位置：右下角，约屏高 77% 处，右缘距边 ≈ dp(16)）
         if combo >= 2 {
-            let f = numFont(Ui.dp(42) * (1 + CGFloat(comboPulse) * 0.06))
-            Ui.textRight(c, String(combo), rightX, baseY - Ui.dp(46), font: f,
+            let f = numFont(Ui.dp(30) * (1 + CGFloat(comboPulse) * 0.06))
+            Ui.textRight(c, String(combo), W - insetRight - Ui.dp(16), baseY - Ui.dp(72), font: f,
                          color: col(0xFFF2ECE1), shadow: (Ui.dp(10), uiColor(0x66000000)))
         }
 
