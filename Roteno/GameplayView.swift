@@ -1182,7 +1182,7 @@ final class GameplayView: UIView {
             } else if nd.type == NoteData.TYPE_TAP || nd.type == NoteData.TYPE_BOTH {
                 // 原版实测：入场音符为正圆（耳朵/光条随盘面旋转，deg=屏幕角+90）；
                 // 飞过判定圈后沿半径方向越拉越宽（fly-past 拉伸），切向始终 = 0.457·r
-                let fly = p > 1 ? 1 + CGFloat(GameplayView.FLY_STRETCH) * (p - 1) : 1
+                let fly = p > 1 ? 1 + CGFloat(GameplayView.FLY_STRETCH * (p - 1)) : 1
                 Sprites.drawAniso(c, bmp, cx: x, cy: y, w: size * fly, h: size,
                                   CGFloat(screenAngle + 90), alpha: alpha)
             } else {
