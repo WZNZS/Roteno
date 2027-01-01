@@ -40,6 +40,11 @@ final class GameplayView: UIView {
     /// 由原版截图 8 个等时距音符反推：1/r 与编号严格线性（k_zero = 8.05 处 r→∞），
     /// 最左一枚正落在出生点（r = 0.111R、d = 0.111 × 判定圈尺寸），相邻间隔 Δ = 0.14·travelTime。
     private static let NOTE_SPAWN_R: Float = 0.11
+    /// 过圈飞出时的径向拉伸增速（原版实测：入场音符为正圆——224×224、148×152；
+    /// 飞过判定圈后沿半径方向越拉越宽，p≈1.06 的过圈大音符宽 ≈1.24× 切向）
+    private static let FLY_STRETCH: Float = 4.0
+    /// 串向连接光柱厚度 = 0.14 × 音符切向高度（原版截图实测：间隙亮蓝束，RGB≈0,147,255，向内渐细）
+    private static let NOTE_PILLAR: Float = 0.14
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
     private static let MATCH_ANGLE: Float = 16    // 角度容差（度）
@@ -1075,16 +1080,17 @@ final class GameplayView: UIView {
     /// p=0 时在 0.11R 处，p=1 时到达判定圈；速度随 p 递增（越靠近镜头越快），过判定圈后迅速飞出屏幕。
     private func perspectiveRadius(_ p: Float) -> CGFloat {
         let s = GameplayView.NOTE_SPAWN_R
-        let q = min(max(p, 0), 1.25)
+        let q = min(max(p, 0), 1.115)   // p→1.124 时 r→∞，截断避免负半径
         return R * CGFloat(s / (1 - (1 - s) * q))
     }
 
     private func drawNotes(_ c: CGContext, _ t: Float) {
 
-        // 轨道光束
+        // 轨道光束（Tap/Both 改用下方真实的串向光柱，不再画扇形引导）
         for nd in chart.notes {
             if nd.state != NoteData.ST_PENDING { continue }
             if nd.type == NoteData.TYPE_ROTATE { continue }
+            if nd.type == NoteData.TYPE_TAP || nd.type == NoteData.TYPE_BOTH { continue }
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
             let p = dt / nd.travelTime
@@ -1099,13 +1105,53 @@ final class GameplayView: UIView {
             drawWedge(c, nd.angle + rotation, uiColor(colv, alpha: CGFloat(base * inten)), 5.4)
         }
 
+        // 串向光柱（原版实测）：同车道相邻音符之间的高亮蓝色连接束，厚度 ≈ 0.14 × 音符切向高度，
+        // 由外向内渐细；无内侧相邻音符时向出生方向拖 0.55 × 高度的短尾。画在音符贴图之下。
+        var lane: [(p: Float, ang: Float, r: CGFloat, angle: Float)] = []
         for nd in chart.notes {
-            if nd.state == NoteData.ST_DONE { continue }
+            if nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
+            if nd.state == NoteData.ST_HOLDING { continue }
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
             let p = dt / nd.travelTime
-            if p > 1.25 { continue }
+            if p > 1.115 { continue }
+            lane.append((p, nd.angle + rotation, perspectiveRadius(p), nd.angle))
+        }
+        lane.sort { $0.p > $1.p }   // 由外向内
+        let pillarHalf = CGFloat(GameplayView.NOTE_PILLAR) / 2
+        for i in 0..<lane.count {
+            let o = lane[i]
+            var innerR: CGFloat? = nil
+            for j in (i + 1)..<lane.count where GameplayView.angleDelta(lane[j].angle, o.angle) <= 4 {
+                innerR = lane[j].r
+                break
+            }
+            let hOut = CGFloat(GameplayView.NOTE_D_RATIO) * o.r
+            let rIn: CGFloat, hIn: CGFloat
+            if let rr = innerR {
+                rIn = rr
+                hIn = CGFloat(GameplayView.NOTE_D_RATIO) * rr
+            } else {
+                hIn = hOut
+                rIn = max(R * CGFloat(GameplayView.NOTE_SPAWN_R), o.r - hOut * 0.55)
+            }
+            if rIn >= o.r { continue }
+            let aRad = CGFloat(o.ang) * .pi / 180
+            let wO = hOut * pillarHalf, wI = hIn * pillarHalf
+            drawPillar(c, a: aRad, r1: o.r, w1: wO * 2.1, r2: rIn, w2: wI * 2.1,
+                       col: uiColor(0xFF0894FF, alpha: 0.30))
+            drawPillar(c, a: aRad, r1: o.r, w1: wO, r2: rIn, w2: wI,
+                       col: uiColor(0xFF0894FF, alpha: 0.88))
+        }
+
+        for nd in chart.notes {
+            let dt = t - nd.spawnTime
+            if dt < 0 { continue }
+            let p = dt / nd.travelTime
+            if p > 1.115 { continue }
             if nd.state == NoteData.ST_HOLDING { continue }
+            // 已判定的 Tap/Both 按原版行为继续沿半径加速飞出（越飞越大，自然离屏）
+            if nd.state == NoteData.ST_DONE && nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
 
             let r = perspectiveRadius(p)
             let screenAngle = nd.angle + rotation
@@ -1133,6 +1179,12 @@ final class GameplayView: UIView {
                 // 光刃沿半径方向：盘面与 Tap 同径，上下光束探出绘制框
                 Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * CGFloat(GameplayView.FLICK_SCALE),
                                 CGFloat(screenAngle), alpha: alpha)
+            } else if nd.type == NoteData.TYPE_TAP || nd.type == NoteData.TYPE_BOTH {
+                // 原版实测：入场音符为正圆（耳朵/光条随盘面旋转，deg=屏幕角+90）；
+                // 飞过判定圈后沿半径方向越拉越宽（fly-past 拉伸），切向始终 = 0.457·r
+                let fly = p > 1 ? 1 + CGFloat(GameplayView.FLY_STRETCH) * (p - 1) : 1
+                Sprites.drawAniso(c, bmp, cx: x, cy: y, w: size * fly, h: size,
+                                  CGFloat(screenAngle + 90), alpha: alpha)
             } else {
                 Sprites.draw(c, bmp, cx: x, cy: y, size: size, alpha: alpha)
             }
@@ -1148,7 +1200,7 @@ final class GameplayView: UIView {
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
             let p = dt / nd.travelTime
-            if p > 1.3 { continue }
+            if p > 1.115 { continue }
             if GameplayView.angleDelta(nd.angle, o.angle) > 120 { continue }
             let r = perspectiveRadius(p)
             let a1 = CGFloat(nd.angle + rotation) * .pi / 180
@@ -1171,6 +1223,23 @@ final class GameplayView: UIView {
             Ui.strokePath(c, Ui.screenArcPath(cx: cx, cy: cy, rad: R, startDeg: CGFloat(start), sweepDeg: CGFloat(-360 * prog)),
                           col(0xFFE8DCC8), width: Ui.dp(9), cap: .round)
         }
+    }
+
+    /// 串向光柱：沿角度 a 的半径方向、从 r1 到 r2 的渐细四边形（w1/w2 为切向半宽）
+    private func drawPillar(_ c: CGContext, a: CGFloat, r1: CGFloat, w1: CGFloat, r2: CGFloat, w2: CGFloat, col: UIColor) {
+        if r2 >= r1 || w1 <= 0 { return }
+        let ca = cos(a), sa = sin(a)
+        func pt(_ rr: CGFloat, _ ww: CGFloat) -> CGPoint {
+            CGPoint(x: cx + sa * rr + ca * ww, y: cy - ca * rr + sa * ww)
+        }
+        c.beginPath()
+        c.move(to: pt(r1, w1))
+        c.addLine(to: pt(r1, -w1))
+        c.addLine(to: pt(r2, -w2))
+        c.addLine(to: pt(r2, w2))
+        c.closePath()
+        c.setFillColor(col.cgColor)
+        c.fillPath()
     }
 
     /// Rotate：从圆心向判定圈扩散的一圈人字箭头环（红=顺时针，蓝=逆时针）

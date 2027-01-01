@@ -76,4 +76,19 @@ enum Sprites {
         draw(ctx, img, cx: 0, cy: 0, size: size, alpha: alpha, blend: blend)
         ctx.restoreGState()
     }
+
+    /// 各向异性绘制：绕锚点顺时针转 deg 度后按给定宽高绘制（原版音符沿半径方向拉伸用）。
+    /// 可见白环宽 = 0.927 × w、高 = 0.927 × h。
+    static func drawAniso(_ ctx: CGContext, _ img: CGImage?, cx: CGFloat, cy: CGFloat,
+                          w: CGFloat, h: CGFloat, _ deg: CGFloat, alpha: CGFloat = 1) {
+        guard let img = img, alpha > 0.001, w > 0.5, h > 0.5 else { return }
+        ctx.saveGState()
+        ctx.setAlpha(alpha)
+        ctx.translateBy(x: cx, y: cy)
+        ctx.rotate(by: deg * .pi / 180)
+        ctx.translateBy(x: -w / 2, y: h / 2)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.restoreGState()
+    }
 }
