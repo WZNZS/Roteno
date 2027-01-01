@@ -64,7 +64,7 @@ RotenoIOS/
 
 - 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
 - 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
-- 最新产出：`E:\iOSDev\ipa\RotenoIOS-1be7821d.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 最新产出：`E:\iOSDev\ipa\RotenoIOS-87834c17.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
 - 已修问题（云构建 + 真机截图反馈）：
   1. `AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
@@ -106,7 +106,7 @@ RotenoIOS/
 
 剩余需本人操作：
 
-1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-1be7821d.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
+1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-87834c17.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
 2. **真机验收**：文字是否正向、圆盘比例、音符近大远小、陀螺仪 1:1 旋转手感、设置里的延迟校正（6 次点击后双线重叠响重音、滑杆微调）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
@@ -136,5 +136,5 @@ RotenoIOS/
 - **轨道光柱 = TrackGuideManagerV2**：360 度每度一条、音符按 **±7.5°（15° 全宽）** 分配楔形 MeshRenderer（1DegTrackGuide），从圆心画到音符当前位置（UseNotePositionForTrailRender），音符判定前 **1.5s** 出现（TrackGuideAppearTime）、**0.1s** 淡入，sortingOrder **-20001** 垫底。
 - **遮盖关系**：音符是 3D 对象按深度排序——越大（越近）越后画，自动"大的盖小的"。
 - **判定文字**：原版命中显示 PERFECT+/PERFECT 等竖排评级文本（金币色、斜体、描边），已在 drawFx 中以原生文本复刻（P+ 金 / P 银 / GREAT 绿 / MISS 红）。
-- 皮肤资源结构：NoteSkinSO（circular/circularlegacy/flat/long/classic）含 tilt3d、extraScaleValue=1.2 字段；命中特效、判定贴图由皮肤 SO 的 particlePrefabCollection 提供（后续可继续搬）。
+- 皮肤资源结构：NoteSkinSO（circular/circularlegacy/flat/long/classic）含 tilt3d、extraScaleValue=1.2 字段；命中特效、判定贴图由皮肤 SO 的 particlePrefabCollection 提供、官方 RANK-01~10 徽章（709×709，EX+/EX、S+/S 共图）、Score Back 分数底板已接入（EX→01、S→03、A→05、B→06、C→07、D→08、E→09、F→10）。
 - 逆向工作目录：E://Roteno//official（ext/libil2cpp.so、global-metadata.dat、dump.cs、bundle 场景 JSON、提取贴图）。
