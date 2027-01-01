@@ -26,6 +26,8 @@ enum Sprites {
     static var hudScoreBack: CGImage?
     static var hudRatingBack: CGImage?
     static var hudRatingFill: CGImage?
+    /// 官方 RANK 徽章（RANK-01/03/05~10）
+    static var hudRanks: [String: CGImage] = [:]
 
     private static var inited = false
 
@@ -58,6 +60,13 @@ enum Sprites {
         hudScoreBack = loadImage("hud/score_back.png")
         hudRatingBack = loadImage("hud/rating_back.png")
         hudRatingFill = loadImage("hud/rating_fill.png")
+        // 官方 RANK 徽章：EX/S/A+/A 用 01/03/05（EX+/S+ 与 EX/S 同图），B/C/D/E/F 用 06~10
+        let rankFiles = ["EX": "rank_01", "S": "rank_03", "A": "rank_05",
+                         "B": "rank_06", "C": "rank_07", "D": "rank_08",
+                         "E": "rank_09", "F": "rank_10"]
+        for (key, file) in rankFiles {
+            if let img = loadImage("hud/\(file).png") { hudRanks[key] = img }
+        }
     }
 
     /**

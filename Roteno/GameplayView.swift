@@ -1489,7 +1489,10 @@ final class GameplayView: UIView {
         let rw = Ui.textWidth("完美演奏", font: fSmall10, kern: 1.0)
         drawLamp(c, rx - rw - Ui.dp(13), y - Ui.dp(4), ds, apOn, 0xFFE8C069)
 
-        // 中：七位分数「- 0 0 0 0 0 0 7 -」
+        // 中：七位分数（官方 Score Back 底板）
+        if let sback = Sprites.hudScoreBack {
+            Sprites.draw(c, sback, cx: cx, cy: y - Ui.dp(1), size: Ui.dp(34), alpha: 0.85)
+        }
         let digits = String(format: "%07d", max(0, score))
         var sb = "- "
         for (i, ch) in digits.enumerated() {
@@ -1616,7 +1619,7 @@ final class GameplayView: UIView {
         ringArc(c, cx0, cy0, rad, half, 360 - gapDeg, width, color)
     }
 
-    /// 评级徽章：双圈缺口轨道 + 刻度 + 字母
+    /// 评级徽章：官方 RANK 徽章图 + 双圈缺口轨道 + 刻度
     private func drawRankBadge(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ rad: CGFloat) {
         let rk = rank()
         let colv = rankColor(rk)
@@ -1625,8 +1628,13 @@ final class GameplayView: UIView {
         Ui.strokeTickArc(c, cx: x, cy: y, rad: rad - Ui.dp(1), fromDeg: 34, sweepDeg: 292, count: 13,
                          len: rad * 0.13, width: Ui.dp(1.4), color: uiColor(colv, alpha: 0.55))
 
-        let fsize = rk.count >= 3 ? rad * 0.46 : (rk.count == 2 ? rad * 0.56 : rad * 0.66)
-        Ui.textCenter(c, rk, x, y + rad * 0.22, font: numFont(fsize), color: col(colv))
+        if let badge = Sprites.hudRanks[rk] {
+            // 官方 RANK 徽章图（EX+/EX、S+/S 共用官方 01/03 图）
+            Sprites.draw(c, badge, cx: x, cy: y, size: rad * 1.72, alpha: 1)
+        } else {
+            let fsize = rk.count >= 3 ? rad * 0.46 : (rk.count == 2 ? rad * 0.56 : rad * 0.66)
+            Ui.textCenter(c, rk, x, y + rad * 0.22, font: numFont(fsize), color: col(colv))
+        }
     }
 
     /// 评级按分数划分
