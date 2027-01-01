@@ -47,7 +47,7 @@ final class GameplayView: UIView {
     private static let NOTE_STRETCH: Float = 1.7 / 1.4
     /// 轨道光柱（TrackGuideManagerV2）：楔形全宽 15°（NoteTrackGuideDeg=15, ±PlusOrNegativeDeg=7），
     /// 从圆心到音符当前位置；音符判定前 1.5s 出现（TrackGuideAppearTime），0.1s 淡入
-    private static let GUIDE_HALF_DEG: Float = 7.5
+    private static let GUIDE_HALF_DEG: Float = 10.7
     private static let TRACK_GUIDE_APPEAR: Float = 1.5
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
@@ -1165,12 +1165,12 @@ final class GameplayView: UIView {
             // 官方实测（pg_6 逐像素）：楔形辉光 = 中性白蓝 α≈10% 柔和渐变；
             // 细亮线 = 白蓝 α≈0.42 贯穿整条直径（过圆心后远半段约 60% 亮度渐隐）
             let dx = sin(aRad), dy = -cos(aRad)
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 1.5,
-                       col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.05 * fadeIn)))
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow,
-                       col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.10 * fadeIn)))
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 1.35,
+                       col: uiColor(0xFFBFD0E4, alpha: CGFloat(0.08 * fadeIn)))
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.8,
+                       col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.18 * fadeIn)))
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.45,
-                       col: uiColor(0xFFD8E4F2, alpha: CGFloat(0.10 * fadeIn)))
+                       col: uiColor(0xFFD5E2F0, alpha: CGFloat(0.30 * fadeIn)))
             // 近半段（圆心→音符）
             Ui.line(c, x1: cx, y1: cy, x2: cx + dx * r, y2: cy + dy * r,
                     uiColor(0xFFEFF6FF, alpha: CGFloat(0.14 * fadeIn)), width: Ui.dp(4.5))
