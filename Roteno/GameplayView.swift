@@ -31,8 +31,11 @@ final class GameplayView: UIView {
     private static let FLICK_PP: Float = 0.080    // Flick Perfect+ 0~+80ms（只判迟到侧）
     /// Flick 贴图整体压到 0.88
     private static let FLICK_SCALE: Float = 0.88
-    /// 音符近大远小：判定圈处的放大倍率
-    private static let NOTE_PERSPECTIVE: Float = 1.7
+    /// 原版音符的尺寸规律：外白环直径 = NOTE_D_RATIO × 距圆心距离
+    /// （对原版截图里 8 个连续音符实测 d/r = 0.450~0.467，均值 0.457，与距离严格成正比）
+    private static let NOTE_D_RATIO: Float = 0.457
+    /// 音符贴图里「外白环直径」占「短边贴合框」的比例（tap.png 实测 230/248）
+    private static let NOTE_RING_FILL: Float = 0.927
     /// 原版透视的出生比例：音符在 p=0 时位于 0.25R 处，大小 = 判定圈处的 25%
     /// （由原版逐帧实测反推：等时距音符的 1/距圆心距离 与时间成线性、直径 ∝ 距圆心距离）
     private static let NOTE_SPAWN_R: Float = 0.25
@@ -1076,7 +1079,6 @@ final class GameplayView: UIView {
     }
 
     private func drawNotes(_ c: CGContext, _ t: Float) {
-        let baseSize = min(W, H) * 0.095
 
         // 轨道光束
         for nd in chart.notes {
@@ -1115,9 +1117,9 @@ final class GameplayView: UIView {
                 drawRotateNote(c, t, nd, p, Float(alpha))
                 continue
             }
-            // 近大远小：直径始终 ∝ 距圆心距离（与原版一致），到判定圈时放大到 NOTE_PERSPECTIVE 倍
-            let scale = CGFloat(GameplayView.NOTE_PERSPECTIVE) * (r / R)
-            let size = baseSize * scale
+            // 近大远小：外白环直径 = NOTE_D_RATIO × r，与位置用同一个半径，比例与原版逐点一致
+            // （贴图短边贴合框 S 里白环占 NOTE_RING_FILL，换算回 S）
+            let size = CGFloat(GameplayView.NOTE_D_RATIO) * r / CGFloat(GameplayView.NOTE_RING_FILL)
             let bmp: CGImage?
             switch nd.type {
             case NoteData.TYPE_BOTH: bmp = Sprites.both
@@ -1128,10 +1130,10 @@ final class GameplayView: UIView {
             }
             if nd.type == NoteData.TYPE_FLICK {
                 // 光刃沿半径方向：盘面与 Tap 同径，上下光束探出绘制框
-                Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * 1.66 * CGFloat(GameplayView.FLICK_SCALE),
+                Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * CGFloat(GameplayView.FLICK_SCALE),
                                 CGFloat(screenAngle), alpha: alpha)
             } else {
-                Sprites.draw(c, bmp, cx: x, cy: y, size: size * 1.66, alpha: alpha)
+                Sprites.draw(c, bmp, cx: x, cy: y, size: size, alpha: alpha)
             }
         }
 
@@ -1213,8 +1215,8 @@ final class GameplayView: UIView {
     }
 
     private func drawFx(_ c: CGContext) {
-        // 与音符在判定圈上的最终尺寸保持一致（近大远小放大后的尺寸）
-        let base = min(W, H) * 0.095 * 1.66 * CGFloat(GameplayView.NOTE_PERSPECTIVE)
+        // 与音符在判定圈（r = R）上的最终尺寸保持一致
+        let base = CGFloat(GameplayView.NOTE_D_RATIO) * R / CGFloat(GameplayView.NOTE_RING_FILL)
         for f in fxList {
             let k = f.t / f.life
             let a = CGFloat(f.a + rotation) * .pi / 180
