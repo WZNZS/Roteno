@@ -64,7 +64,7 @@ RotenoIOS/
 
 - 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
 - 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
-- 最新产出：`E:\iOSDev\ipa\RotenoIOS-99cdc549.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 最新产出：`E:\iOSDev\ipa\RotenoIOS-499c7949.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
 - 已修问题（云构建 + 真机截图反馈）：
   1. `AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
@@ -106,7 +106,7 @@ RotenoIOS/
 
 剩余需本人操作：
 
-1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-99cdc549.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
+1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-499c7949.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
 2. **真机验收**：文字是否正向、圆盘比例、音符近大远小、陀螺仪 1:1 旋转手感、设置里的延迟校正（6 次点击后双线重叠响重音、滑杆微调）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
@@ -147,7 +147,7 @@ RotenoIOS/
 - 光轨：楔形由饱和蓝改为**柔和白蓝双层**（α0.20/0.16）+ **中央细亮线**（官方光轨中轴线，α0.85 白 + 光晕）。
 - 中央菱形 = 纯暂停键（深色 + 白色双杠，点击暂停），连击数移到**右下角大数字**（官方位置），底部改屏幕最下沿青色进度条；移除右上暂停按钮；分数去掉两侧短横。
 - 新增沿轨道的灰色 MISS 标记（失误音符角度处，1s 淡出）；音符新增青色辉光（越近判定圈越亮）。
-- 构建 RotenoIOS-99cdc549.ipa。
+- 构建 RotenoIOS-499c7949.ipa。
 
 ### 第八轮：Rotate 箭头修复——官方 RotateRing 原图
 
@@ -155,4 +155,12 @@ RotenoIOS/
 - 从官方包提取真正的箭头贴图 RotateRing（103×200，自带粉红渐变的柔和雪佛龙），蓝版按官方 #55DFFF 做亮度映射生成。
 - drawRotateNote 改为官方平铺方式：30 段（_MainTex tiling Y=-30），每段 200px 对应切向弧长 2πr/30、103px 对应径向厚度，尖端指向旋转方向（cw=粉顺时针 / ccw=青逆时针）。
 - 同时校准 HUD 比例（Ui.dp=density 1.0=pt）：中央菱形 dp(56)→dp(38)、连击 dp(42)→dp(30) 右下、分数 dp(19)→dp(14)；音符辉光改径向渐变；判定圈去掉常驻红色底晕（只保留 Miss 瞬间红闪）。
-- 构建 RotenoIOS-99cdc549.ipa。
+- 构建 RotenoIOS-499c7949.ipa。
+
+### 第九轮：光柱辉光按官方实机逐像素校准
+
+- 用户反馈"音符中的光柱差太多""辉光有一段没有"。用官方实机截图（pg_6、教程 CATCH 页、参考图 bf2399bd）逐像素测量后重做：
+- 楔形辉光：半角 7.5°→**10.7°**（底宽对齐音符切向高度），透明度 α0.10→**三层渐变 0.30/0.18/0.08**（内亮外柔的光锥，官方实机明显可见），恒定亮度不沿长度衰减。
+- 细亮线：α0.85→**0.42**（官方实测白蓝 42%），**贯穿整条直径**——过圆心后远半段 0.26 渐隐（官方如此）。
+- 渲染图中额外的 Hold 长光束为模拟图自加，官方无此元素（app 代码本就没有）已从预览移除；Hold 音符只保留官方刀形贴图自带的短光刃。
+- 构建 RotenoIOS-499c7949.ipa。
