@@ -118,6 +118,8 @@ final class GameplayView: UIView {
     private var judgeTimer: Float = 0
     private var comboPulse: Float = 0
     private var missFlash: Float = 0
+    /// MISS 标记：失误音符的角度 + 时间（沿轨道显示灰色 MISS，官方样式）
+    private var missMarks: [(angle: Float, t: Float)] = []
     private var readyTimer: Float = 5.5
 
     private var resultAnim: Float = 0
@@ -341,12 +343,11 @@ final class GameplayView: UIView {
         }
     }
 
-    /// 暂停热区 = 官方右上角暂停按钮 + 中央 Combo 菱形
+    /// 暂停热区 = 中央菱形（官方：点击中央菱形暂停）
     private func updatePauseRect() {
         let r = Ui.dp(62)
         pauseRect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-        let s = Ui.dp(46)
-        pauseBtnRect = CGRect(x: W - insetRight - s - Ui.dp(10), y: insetTop + Ui.dp(10), width: s, height: s)
+        pauseBtnRect = pauseRect
     }
 
     private func layoutOverlayButtons() {
@@ -514,6 +515,8 @@ final class GameplayView: UIView {
                         judgeColor = 0xFFB33A28
                         judgeTimer = 0.7
                         missFlash = 1
+                        missMarks.append((nd.angle, t))
+                        if missMarks.count > 6 { missMarks.removeFirst(missMarks.count - 6) }
                         Sfx.play(Sfx.MISS, 0.42, 1.12)
                     }
                 }
@@ -759,6 +762,8 @@ final class GameplayView: UIView {
         judgeTimer = 0.7
         missFlash = 1
         shake = 0.6
+        missMarks.append((n.angle, t))
+        if missMarks.count > 6 { missMarks.removeFirst(missMarks.count - 6) }
         Sfx.play(Sfx.MISS, 0.60, 1)
     }
 
@@ -927,6 +932,7 @@ final class GameplayView: UIView {
         clearRate = 0; everGood = false; everMiss = false; cleared = false
         judged = 0; newRecord = false
         judgeTimer = 0; judgeLabel = ""; comboPulse = 0; missFlash = 0
+        missMarks.removeAll()
         readyTimer = 2.2
         resultAnim = 0; resultTime = 0
         fxList.removeAll(); ptrList.removeAll()
@@ -959,12 +965,24 @@ final class GameplayView: UIView {
             c.translateBy(x: (CGFloat.random(in: 0..<1) - 0.5) * s, y: (CGFloat.random(in: 0..<1) - 0.5) * s)
         }
 
-        // 背景
-        Ui.radialGradient(c, clip: CGRect(x: 0, y: 0, width: W, height: H),
-                          colors: [uiColor(0xFF151210), uiColor(0xFF0C0A09), uiColor(0xFF080706)],
-                          locations: [0, 0.62, 1], center: CGPoint(x: cx, y: cy), radius: R * 2.1)
-
+        // 背景：盘外深蓝夜色，盘内星空 + 地平线暖光（官方实机样式）
+        Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xFF0A0E19))
+        c.saveGState()
+        c.addEllipsePath(CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2))
+        c.clip()
+        Ui.linearGradient(c, clip: CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2),
+                          colors: [uiColor(0xFF0F1B3C), uiColor(0xFF262C58), uiColor(0xFF454070),
+                                   uiColor(0xFF8A5E56), uiColor(0xFFD08B58)],
+                          locations: [0, 0.40, 0.62, 0.86, 1],
+                          start: CGPoint(x: 0, y: cy - R), end: CGPoint(x: 0, y: cy + R))
+        Ui.radialGradient(c, clip: CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2),
+                          colors: [uiColor(0x66E8A868), uiColor(0x00E8A868)],
+                          locations: [0, 1], center: CGPoint(x: cx, y: cy + R * 1.02), radius: R * 1.15)
+        Ui.radialGradient(c, clip: CGRect(x: cx - R, y: cy - R, width: R * 2, height: R * 2),
+                          colors: [uiColor(0x2E5070C0), uiColor(0x005070C0)],
+                          locations: [0, 1], center: CGPoint(x: cx - R * 0.4, y: cy - R * 0.5), radius: R * 1.2)
         drawStars(c, t)
+        c.restoreGState()
         drawRing(c, t)
         drawCatchZone(c, t)
         drawNotes(c, t)
@@ -990,13 +1008,14 @@ final class GameplayView: UIView {
 
     private func drawStars(_ c: CGContext, _ t: Float) {
         for i in 0..<120 {
-            let a = CGFloat(starAngleArr[i] + rotation * 0.65) * .pi / 180
+            // 星空固定在天上，不随盘面旋转（官方实机确认）
+            let a = CGFloat(starAngleArr[i]) * .pi / 180
             let d = CGFloat(starDist[i]) * R
             let x = cx + sin(a) * d
             let y = cy - cos(a) * d
             let tw = 0.45 + 0.55 * abs(sin(Double(starPhase[i] + t * 1.2)))
             Ui.fillCircle(c, cx: x, cy: y, r: Ui.dp(CGFloat(starSize[i]) * 0.8),
-                          uiColor(0xFFE4DACA, alpha: 0.30 * CGFloat(tw)))
+                          uiColor(0xFFEDE6DA, alpha: 0.55 * CGFloat(tw)))
         }
     }
 
@@ -1023,6 +1042,16 @@ final class GameplayView: UIView {
         }
         // 判定圈内侧微弱光环
         Ui.strokeCircle(c, cx: cx, cy: cy, r: R - Ui.dp(26), col(0x14D2452A), width: Ui.dp(46))
+
+        // 左右两侧的白色括弧（官方：判定圈水平两侧的双弧线）
+        let brackets: [(CGFloat, CGFloat, CGFloat)] = [(R + Ui.dp(6), Ui.dp(2.0), 0.85),
+                                                       (R + Ui.dp(12), Ui.dp(1.3), 0.55)]
+        for side in [CGFloat(90), CGFloat(270)] {
+            for (rr, ww, aa) in brackets {
+                Ui.strokePath(c, Ui.ringArcPath(cx: cx, cy: cy, rad: rr, fromDeg: side - 15, sweepDeg: 30),
+                              uiColor(0xFFFFFFFF, alpha: aa), width: ww, cap: .round)
+            }
+        }
     }
 
     /// 捕捉区：判定圈两侧各一段弧，Catch 音符转到任一侧弧上即可
@@ -1130,11 +1159,16 @@ final class GameplayView: UIView {
             if r <= 0 { continue }
             let aRad = CGFloat(nd.angle + rotation) * .pi / 180
             let half = CGFloat(GameplayView.GUIDE_HALF_DEG) * .pi / 180
-            let wGlow = r * tan(half), wCore = r * tan(half * 0.5)
+            let wGlow = r * tan(half)
+            // 中央细亮线（官方光轨的中轴线）
+            Ui.line(c, x1: cx, y1: cy, x2: cx + sin(aRad) * r, y2: cy - cos(aRad) * r,
+                    uiColor(0xFFDCEFFA, alpha: CGFloat(0.30 * fadeIn)), width: Ui.dp(4))
+            Ui.line(c, x1: cx, y1: cy, x2: cx + sin(aRad) * r, y2: cy - cos(aRad) * r,
+                    uiColor(0xFFF4FAFF, alpha: CGFloat(0.85 * fadeIn)), width: Ui.dp(1.5))
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow,
-                       col: uiColor(0xFF0894FF, alpha: CGFloat(0.30 * fadeIn)))
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wCore,
-                       col: uiColor(0xFF0894FF, alpha: CGFloat(0.85 * fadeIn)))
+                       col: uiColor(0xFF9CC2F2, alpha: CGFloat(0.20 * fadeIn)))
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.45,
+                       col: uiColor(0xFFBFD9F5, alpha: CGFloat(0.16 * fadeIn)))
         }
 
         // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
@@ -1175,6 +1209,10 @@ final class GameplayView: UIView {
             case NoteData.TYPE_CATCH: bmp = Sprites.catchNote
             default: bmp = Sprites.tap
             }
+            // 青色辉光（官方：音符自带光环，越靠近判定圈越亮）
+            let glowA = 0.14 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))
+            Ui.fillCircle(c, cx: x, cy: y, r: size * 0.95, uiColor(0xFF2FB8F0, alpha: glowA * 0.30))
+            Ui.fillCircle(c, cx: x, cy: y, r: size * 0.62, uiColor(0xFF2FB8F0, alpha: glowA * 0.50))
             if nd.type == NoteData.TYPE_FLICK {
                 // 光刃沿半径方向：盘面与 Tap 同径，上下光束探出绘制框
                 Sprites.drawRot(c, bmp, cx: x, cy: y, size: size * CGFloat(GameplayView.FLICK_SCALE),
@@ -1232,6 +1270,22 @@ final class GameplayView: UIView {
                           col(0x55FFFFFF), width: Ui.dp(9), cap: .round)
             Ui.strokePath(c, Ui.screenArcPath(cx: cx, cy: cy, rad: R, startDeg: CGFloat(start), sweepDeg: CGFloat(-360 * prog)),
                           col(0xFFE8DCC8), width: Ui.dp(9), cap: .round)
+        }
+
+        // MISS 标记：沿轨道显示在失误音符的角度位置（官方样式，灰色斜置文字）
+        for mk in missMarks {
+            let age = t - mk.t
+            if age > 1.0 { continue }
+            let a = CGFloat(mk.angle + rotation) * .pi / 180
+            let rr = R * 0.62
+            let x = cx + sin(a) * rr
+            let y = cy - cos(a) * rr
+            c.saveGState()
+            c.translateBy(x: x, y: y)
+            c.rotate(by: -a)   // 文字沿切向排布
+            Ui.textCenter(c, "MISS", 0, 0, font: boldFont(Ui.dp(13)),
+                          color: uiColor(0xFF8E8474, alpha: CGFloat(0.85 * (1 - age))))
+            c.restoreGState()
         }
     }
 
@@ -1434,41 +1488,19 @@ final class GameplayView: UIView {
     }
 
     private func drawCenter(_ c: CGContext, _ t: Float) {
-        // 中心菱形 = 连击显示器，同时也是暂停热区（官方白模染色）
-        let ap = judged > 0 && good == 0 && miss == 0
-        let pulse = 1 + CGFloat(comboPulse) * 0.10
+        // 中央菱形 = 官方样式：深色菱形 + 白色暂停双杠（同时是暂停热区）
         let half = Ui.dp(56)
-        let edge: UInt32 = ap ? 0xFFE8C069 : 0xFF5CCFE8
         let d = CGMutablePath()
         d.move(to: CGPoint(x: cx, y: cy - half))
         d.addLine(to: CGPoint(x: cx + half * 1.06, y: cy))
         d.addLine(to: CGPoint(x: cx, y: cy + half))
         d.addLine(to: CGPoint(x: cx - half * 1.06, y: cy))
         d.closeSubpath()
-        Ui.fillPath(c, d, col(0xD90C0F13))
-        // 官方菱形描边白模（青=普通连击，金=AP）
-        let mask = ap ? Sprites.hudDiamondGold : Sprites.hudDiamondCyan
-        if let mask = mask {
-            Sprites.draw(c, mask, cx: cx, cy: cy, size: half * 2.15 * pulse, alpha: 0.72)
-        } else {
-            Ui.strokePath(c, d, uiColor(edge, alpha: 0.62), width: Ui.dp(1.3), cap: .round)
-        }
-
-        if combo >= 10 {
-            let f = numFont(Ui.dp(40) * pulse)
-            Ui.textCenter(c, String(combo), cx, cy + Ui.dp(12), font: f,
-                          color: ap ? col(0xFFEBC98E) : col(0xFFF2ECE1),
-                          shadow: (Ui.dp(14), uiColor(ap ? 0x99FFB300 : 0x99D2452A)))
-            // 菱形内下方的连击类型小字
-            let subCol: UInt32 = ap ? 0xFFEBC98E : (everMiss ? 0xFF8E8474 : 0xFFB9E6F2)
-            let sub = everMiss ? "COMBO" : (everGood ? "F.COMBO" : "P.COMBO")
-            Ui.textCenter(c, sub, cx, cy + Ui.dp(30), font: boldFont(Ui.dp(8)), color: col(subCol), kern: 1.4)
-        } else {
-            // 连击数不足 10 时中央只留暂停符号
-            let bw = Ui.dp(5), bh = Ui.dp(20), gap = Ui.dp(7)
-            Ui.fillRect(c, CGRect(x: cx - gap / 2 - bw, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
-            Ui.fillRect(c, CGRect(x: cx + gap / 2, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
-        }
+        Ui.fillPath(c, d, col(0xE60D1016))
+        Ui.strokePath(c, d, uiColor(0xFFFFFFFF, alpha: 0.20), width: Ui.dp(1.2), cap: .round)
+        let bw = Ui.dp(5), bh = Ui.dp(20), gap = Ui.dp(7)
+        Ui.fillRect(c, CGRect(x: cx - gap / 2 - bw, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
+        Ui.fillRect(c, CGRect(x: cx + gap / 2, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
     }
 
     /// FC / AP 指示灯：菱形，满足条件实心，破一次变空心
@@ -1496,13 +1528,6 @@ final class GameplayView: UIView {
         let y = insetTop + Ui.dp(34)
         let ds = Ui.dp(5.2)
 
-        // 右上：官方暂停按钮（官方 APK 提取贴图），兼作暂停热区
-        if let pb = Sprites.hudPauseButton {
-            Sprites.draw(c, pb, cx: pauseBtnRect.midX, cy: pauseBtnRect.midY, size: pauseBtnRect.width, alpha: 0.88)
-            if let pi2 = Sprites.hudPauseIcon {
-                Sprites.draw(c, pi2, cx: pauseBtnRect.midX, cy: pauseBtnRect.midY, size: pauseBtnRect.width * 0.40, alpha: 0.95)
-            }
-        }
         // 左：全连（FC）灯（避开刘海/灵动岛安全区）
         let fcOn = miss == 0
         let apOn = good == 0 && miss == 0
@@ -1524,12 +1549,11 @@ final class GameplayView: UIView {
             Sprites.draw(c, sback, cx: cx, cy: y - Ui.dp(1), size: Ui.dp(34), alpha: 0.85)
         }
         let digits = String(format: "%07d", max(0, score))
-        var sb = "- "
+        var sb = ""
         for (i, ch) in digits.enumerated() {
             if i > 0 { sb.append(" ") }
             sb.append(ch)
         }
-        sb += " -"
         Ui.textCenter(c, sb, cx, y - Ui.dp(1), font: numFont(Ui.dp(19)), color: col(0xFFF2ECE1),
                       shadow: (Ui.dp(8), uiColor(0x66000000)))
 
@@ -1584,10 +1608,17 @@ final class GameplayView: UIView {
         Ui.drawText(c, song.title, x: leftX, y: titleY, font: fSmall, color: uiColor(0xD9F2ECE1))
         Ui.textRight(c, "Lv. \(song.level(diff))", rightX, baseY - Ui.dp(26), font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
 
-        let y = baseY - Ui.dp(12)
-        let w = rightX - leftX
-        Ui.fillRect(c, CGRect(x: leftX, y: y, width: w, height: Ui.dp(2)), col(0x1FF0E8DC))
-        Ui.fillRect(c, CGRect(x: leftX, y: y, width: max(1.5, w * CGFloat(p)), height: Ui.dp(2)), col(0xFF6FD8E8))
+        // 右下：连击数（官方位置：右下角大数字）
+        if combo >= 2 {
+            let f = numFont(Ui.dp(42) * (1 + CGFloat(comboPulse) * 0.06))
+            Ui.textRight(c, String(combo), rightX, baseY - Ui.dp(46), font: f,
+                         color: col(0xFFF2ECE1), shadow: (Ui.dp(10), uiColor(0x66000000)))
+        }
+
+        // 底部边缘：歌曲进度条（官方：屏幕最下沿的青色细条）
+        let bh2 = Ui.dp(3.4)
+        Ui.fillRect(c, CGRect(x: 0, y: H - insetBottom, width: W, height: bh2), col(0x22FFFFFF))
+        Ui.fillRect(c, CGRect(x: 0, y: H - insetBottom, width: W * CGFloat(p), height: bh2), col(0xFF54D8F0))
     }
 
     private func drawPauseOverlay(_ c: CGContext) {
