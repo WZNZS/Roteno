@@ -28,6 +28,8 @@ enum Sprites {
     static var hudRatingFill: CGImage?
     /// 官方 RANK 徽章（RANK-01/03/05~10）
     static var hudRanks: [String: CGImage] = [:]
+    /// 官方 Slide（Hold）刀形：圆环+朝内光刃（Note Skin Circular 的 LargeSlide）
+    static var hudHoldBlade: CGImage?
     /// 官方白模染色后的 Rotate 雪佛龙与中央菱形
     static var hudChevronRed: CGImage?
     static var hudChevronBlue: CGImage?
@@ -80,6 +82,7 @@ enum Sprites {
         hudScoreBack = loadImage("hud/score_back.png")
         hudRatingBack = loadImage("hud/rating_back.png")
         hudRatingFill = loadImage("hud/rating_fill.png")
+        hudHoldBlade = loadImage("hud/hold_blade.png")
         // 官方 RANK 徽章：EX/S/A+/A 用 01/03/05（EX+/S+ 与 EX/S 同图），B/C/D/E/F 用 06~10
         let rankFiles = ["EX": "rank_01", "S": "rank_03", "A": "rank_05",
                          "B": "rank_06", "C": "rank_07", "D": "rank_08",

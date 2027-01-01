@@ -1185,6 +1185,16 @@ final class GameplayView: UIView {
                 Sprites.drawAniso(c, bmp, cx: x, cy: y,
                                   w: -size, h: size / CGFloat(GameplayView.NOTE_STRETCH),
                                   CGFloat(screenAngle + 90), alpha: alpha)
+            } else if nd.type == NoteData.TYPE_HOLD {
+                // 官方 Slide 刀形：圆环对齐音符判定半径，光刃拖向圆心方向（sprite 白环占比 0.848）
+                if let blade = Sprites.hudHoldBlade {
+                    let box = size * CGFloat(0.927 / 0.848)
+                    let off = box * 0.1466
+                    Sprites.drawRot(c, blade, cx: x - sin(a) * off, cy: y + cos(a) * off,
+                                    size: box, CGFloat(screenAngle), alpha: alpha)
+                } else {
+                    Sprites.draw(c, bmp, cx: x, cy: y, size: size, alpha: alpha)
+                }
             } else {
                 Sprites.draw(c, bmp, cx: x, cy: y, size: size, alpha: alpha)
             }
@@ -1252,8 +1262,8 @@ final class GameplayView: UIView {
         // 细环底
         Ui.strokeCircle(c, cx: cx, cy: cy, r: r, uiColor(colv, alpha: CGFloat(0.32 * al)), width: Ui.dp(1.2))
 
-        // 箭头环：官方雪佛龙白模染色（14×128 长条，沿切向排列，尖头指向旋转方向）
-        let cnt = max(12, Int(2 * Float.pi * Float(r) / Float(Ui.dp(28))))
+        // 箭头环：官方雪佛龙白模染色（14×128 弧段；官方 _MainTex tiling Y=-30 → 全环 30 段）
+        let cnt = 30
         let spin = t * (cw ? 55 : -55)
         let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
         let colr = uiColor(colv, alpha: CGFloat(0.90 * al))
