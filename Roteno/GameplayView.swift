@@ -36,9 +36,10 @@ final class GameplayView: UIView {
     private static let NOTE_D_RATIO: Float = 0.457
     /// 音符贴图里「外白环直径」占「短边贴合框」的比例（tap.png 实测 230/248）
     private static let NOTE_RING_FILL: Float = 0.927
-    /// 原版透视的出生比例：音符在 p=0 时位于 0.25R 处，大小 = 判定圈处的 25%
-    /// （由原版逐帧实测反推：等时距音符的 1/距圆心距离 与时间成线性、直径 ∝ 距圆心距离）
-    private static let NOTE_SPAWN_R: Float = 0.25
+    /// 原版透视的出生比例：音符在 p=0 时位于 0.11R 处，大小 = 判定圈处的 11%（出生 → 判定圈放大 9 倍）。
+    /// 由原版截图 8 个等时距音符反推：1/r 与编号严格线性（k_zero = 8.05 处 r→∞），
+    /// 最左一枚正落在出生点（r = 0.111R、d = 0.111 × 判定圈尺寸），相邻间隔 Δ = 0.14·travelTime。
+    private static let NOTE_SPAWN_R: Float = 0.11
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
     private static let MATCH_ANGLE: Float = 16    // 角度容差（度）
@@ -1070,8 +1071,8 @@ final class GameplayView: UIView {
         Ui.fillPath(c, p, color)
     }
 
-    /// 原版透视半径：r(p) = R · s / (1 − (1 − s)·p)，s = 0.25。
-    /// p=0 时在 0.25R 处，p=1 时到达判定圈；速度随 p 递增（越靠近镜头越快），过判定圈后迅速飞出屏幕。
+    /// 原版透视半径：r(p) = R · s / (1 − (1 − s)·p)，s = 0.11。
+    /// p=0 时在 0.11R 处，p=1 时到达判定圈；速度随 p 递增（越靠近镜头越快），过判定圈后迅速飞出屏幕。
     private func perspectiveRadius(_ p: Float) -> CGFloat {
         let s = GameplayView.NOTE_SPAWN_R
         let q = min(max(p, 0), 1.25)
