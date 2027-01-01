@@ -1128,9 +1128,9 @@ final class GameplayView: UIView {
             let half = CGFloat(GameplayView.GUIDE_HALF_DEG) * .pi / 180
             let wGlow = r * tan(half), wCore = r * tan(half * 0.5)
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow,
-                       col: uiColor(0xFF0894FF, alpha: 0.30 * fadeIn))
+                       col: uiColor(0xFF0894FF, alpha: CGFloat(0.30 * fadeIn)))
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wCore,
-                       col: uiColor(0xFF0894FF, alpha: 0.85 * fadeIn))
+                       col: uiColor(0xFF0894FF, alpha: CGFloat(0.85 * fadeIn)))
         }
 
         // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
