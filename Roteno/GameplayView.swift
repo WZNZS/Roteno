@@ -1105,42 +1105,38 @@ final class GameplayView: UIView {
             drawWedge(c, nd.angle + rotation, uiColor(colv, alpha: CGFloat(base * inten)), 5.4)
         }
 
-        // 串向光柱（原版实测）：同车道相邻音符之间的高亮蓝色连接束，厚度 ≈ 0.14 × 音符切向高度，
-        // 由外向内渐细；无内侧相邻音符时向出生方向拖 0.55 × 高度的短尾。画在音符贴图之下。
-        var lane: [(p: Float, ang: Float, r: CGFloat, angle: Float)] = []
-        for nd in chart.notes {
+        // 串向光柱（原版实测）：每枚 Tap/Both 向内拖一根高亮蓝束，厚度 ≈ 0.14 × 音符切向高度、
+        // 由外向内渐细。长度 = 它与同车道下一枚音符的谱面间距（静态量，钳在 0.03~0.10·travelTime）：
+        // 密集时正好桥接到前一枚音符；邻居被判定消失/飞出时长度不变，不会出现"断半截"。
+        // 画在音符贴图之下。
+        let pillarHalf = CGFloat(GameplayView.NOTE_PILLAR) / 2
+        for i in 0..<chart.notes.count {
+            let nd = chart.notes[i]
             if nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
             if nd.state == NoteData.ST_HOLDING { continue }
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
             let p = dt / nd.travelTime
             if p > 1.115 { continue }
-            lane.append((p, nd.angle + rotation, perspectiveRadius(p), nd.angle))
-        }
-        lane.sort { $0.p > $1.p }   // 由外向内
-        let pillarHalf = CGFloat(GameplayView.NOTE_PILLAR) / 2
-        for i in 0..<lane.count {
-            let o = lane[i]
-            var innerR: CGFloat? = nil
-            for j in (i + 1)..<lane.count where GameplayView.angleDelta(lane[j].angle, o.angle) <= 4 {
-                innerR = lane[j].r
-                break
+            var span: Float = 0.06
+            for j in (i + 1)..<chart.notes.count {
+                let o2 = chart.notes[j]
+                if GameplayView.angleDelta(o2.angle, nd.angle) <= 4 {
+                    let d = p - (t - o2.spawnTime) / o2.travelTime
+                    if d > 0.005 { span = min(max(d, 0.03), 0.10) }
+                    break
+                }
             }
-            let hOut = CGFloat(GameplayView.NOTE_D_RATIO) * o.r
-            let rIn: CGFloat, hIn: CGFloat
-            if let rr = innerR {
-                rIn = rr
-                hIn = CGFloat(GameplayView.NOTE_D_RATIO) * rr
-            } else {
-                hIn = hOut
-                rIn = max(R * CGFloat(GameplayView.NOTE_SPAWN_R), o.r - hOut * 0.55)
-            }
-            if rIn >= o.r { continue }
-            let aRad = CGFloat(o.ang) * .pi / 180
+            let r = perspectiveRadius(p)
+            let rIn = perspectiveRadius(p - span)
+            if rIn >= r { continue }
+            let hOut = CGFloat(GameplayView.NOTE_D_RATIO) * r
+            let hIn = CGFloat(GameplayView.NOTE_D_RATIO) * rIn
+            let aRad = CGFloat(nd.angle + rotation) * .pi / 180
             let wO = hOut * pillarHalf, wI = hIn * pillarHalf
-            drawPillar(c, a: aRad, r1: o.r, w1: wO * 2.1, r2: rIn, w2: wI * 2.1,
+            drawPillar(c, a: aRad, r1: r, w1: wO * 2.1, r2: rIn, w2: wI * 2.1,
                        col: uiColor(0xFF0894FF, alpha: 0.30))
-            drawPillar(c, a: aRad, r1: o.r, w1: wO, r2: rIn, w2: wI,
+            drawPillar(c, a: aRad, r1: r, w1: wO, r2: rIn, w2: wI,
                        col: uiColor(0xFF0894FF, alpha: 0.88))
         }
 
