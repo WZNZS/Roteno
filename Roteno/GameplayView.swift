@@ -1250,25 +1250,36 @@ final class GameplayView: UIView {
         // 细环底
         Ui.strokeCircle(c, cx: cx, cy: cy, r: r, uiColor(colv, alpha: CGFloat(0.32 * al)), width: Ui.dp(1.2))
 
-        // 箭头环：人字形，朝向 = 旋转方向
+        // 箭头环：官方雪佛龙白模染色（14×128 长条，沿切向排列，尖头指向旋转方向）
         let cnt = max(12, Int(2 * Float.pi * Float(r) / Float(Ui.dp(28))))
         let spin = t * (cw ? 55 : -55)
         let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
-        let lw = Ui.dp(1.2) + sz * 0.30
         let colr = uiColor(colv, alpha: CGFloat(0.90 * al))
-        for k in 0..<cnt {
-            let ang = spin + Float(k) * (360 / Float(cnt)) + rotation
-            let ar = CGFloat(ang) * .pi / 180
-            let cxp = cx + sin(ar) * r
-            let cyp = cy - cos(ar) * r
-            let ta = CGFloat(ang + (cw ? 90 : -90)) * .pi / 180   // 切向
-            let tx = sin(ta), ty = -cos(ta)
-            let nx = sin(ar), ny = -cos(ar)   // 径向
-            let ax = cxp + tx * sz * 0.9, ay = cyp + ty * sz * 0.9
-            Ui.line(c, x1: cxp - tx * sz * 0.5 + nx * sz * 0.75, y1: cyp - ty * sz * 0.5 + ny * sz * 0.75,
-                    x2: ax, y2: ay, colr, width: lw)
-            Ui.line(c, x1: cxp - tx * sz * 0.5 - nx * sz * 0.75, y1: cyp - ty * sz * 0.5 - ny * sz * 0.75,
-                    x2: ax, y2: ay, colr, width: lw)
+        let chev = cw ? Sprites.hudChevronRed : Sprites.hudChevronBlue
+        if let chev = chev {
+            for k in 0..<cnt {
+                let ang = spin + Float(k) * (360 / Float(cnt)) + rotation
+                let ar = CGFloat(ang) * .pi / 180
+                let px = cx + sin(ar) * r, py = cy - cos(ar) * r
+                // 尖头指向旋转方向：cw 时 deg = ang−180，ccw 时 deg = ang
+                let deg = CGFloat(ang + (cw ? -180 : 0))
+                Sprites.drawRot(c, chev, cx: px, cy: py, size: sz * 0.34, deg, alpha: CGFloat(0.90 * al))
+            }
+        } else {
+            for k in 0..<cnt {
+                let ang = spin + Float(k) * (360 / Float(cnt)) + rotation
+                let ar = CGFloat(ang) * .pi / 180
+                let cxp = cx + sin(ar) * r
+                let cyp = cy - cos(ar) * r
+                let ta = CGFloat(ang + (cw ? 90 : -90)) * .pi / 180   // 切向
+                let tx = sin(ta), ty = -cos(ta)
+                let nx = sin(ar), ny = -cos(ar)   // 径向
+                let ax = cxp + tx * sz * 0.9, ay = cyp + ty * sz * 0.9
+                Ui.line(c, x1: cxp - tx * sz * 0.5 + nx * sz * 0.75, y1: cyp - ty * sz * 0.5 + ny * sz * 0.75,
+                        x2: ax, y2: ay, colr, width: lw)
+                Ui.line(c, x1: cxp - tx * sz * 0.5 - nx * sz * 0.75, y1: cyp - ty * sz * 0.5 - ny * sz * 0.75,
+                        x2: ax, y2: ay, colr, width: lw)
+            }
         }
 
         // 与判定圈重叠前后：左右两侧浮出粗弧
@@ -1410,7 +1421,7 @@ final class GameplayView: UIView {
     }
 
     private func drawCenter(_ c: CGContext, _ t: Float) {
-        // 中心菱形 = 连击显示器，同时也是暂停热区
+        // 中心菱形 = 连击显示器，同时也是暂停热区（官方白模染色）
         let ap = judged > 0 && good == 0 && miss == 0
         let pulse = 1 + CGFloat(comboPulse) * 0.10
         let half = Ui.dp(56)
@@ -1422,7 +1433,13 @@ final class GameplayView: UIView {
         d.addLine(to: CGPoint(x: cx - half * 1.06, y: cy))
         d.closeSubpath()
         Ui.fillPath(c, d, col(0xD90C0F13))
-        Ui.strokePath(c, d, uiColor(edge, alpha: 0.62), width: Ui.dp(1.3), cap: .round)
+        // 官方菱形描边白模（青=普通连击，金=AP）
+        let mask = ap ? Sprites.hudDiamondGold : Sprites.hudDiamondCyan
+        if let mask = mask {
+            Sprites.draw(c, mask, cx: cx, cy: cy, size: half * 2.15 * pulse, alpha: 0.72)
+        } else {
+            Ui.strokePath(c, d, uiColor(edge, alpha: 0.62), width: Ui.dp(1.3), cap: .round)
+        }
 
         if combo >= 10 {
             let f = numFont(Ui.dp(40) * pulse)

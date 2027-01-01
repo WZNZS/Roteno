@@ -28,6 +28,26 @@ enum Sprites {
     static var hudRatingFill: CGImage?
     /// 官方 RANK 徽章（RANK-01/03/05~10）
     static var hudRanks: [String: CGImage] = [:]
+    /// 官方白模染色后的 Rotate 雪佛龙与中央菱形
+    static var hudChevronRed: CGImage?
+    static var hudChevronBlue: CGImage?
+    static var hudDiamondCyan: CGImage?
+    static var hudDiamondGold: CGImage?
+
+    /// 白模染色：把白色遮罩贴图的可见部分替换为指定颜色（sourceAtop，保留 alpha）
+    static func tinted(_ img: CGImage?, _ color: UIColor) -> CGImage? {
+        guard let img = img else { return nil }
+        let w = img.width, h = img.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: w, height: h)
+        ctx.draw(img, in: rect)
+        ctx.setBlendMode(.sourceAtop)
+        ctx.setFillColor(color.cgColor)
+        ctx.fill(rect)
+        return ctx.makeImage()
+    }
 
     private static var inited = false
 
@@ -67,6 +87,11 @@ enum Sprites {
         for (key, file) in rankFiles {
             if let img = loadImage("hud/\(file).png") { hudRanks[key] = img }
         }
+        // 官方白模染色：Rotate 雪佛龙（红/蓝）与中央菱形（青/金）
+        hudChevronRed = tinted(loadImage("hud/rotate_red.png"), UIColor(red: 0.88, green: 0.27, blue: 0.48, alpha: 1))
+        hudChevronBlue = tinted(loadImage("hud/rotate_blue.png"), UIColor(red: 0.27, green: 0.71, blue: 0.91, alpha: 1))
+        hudDiamondCyan = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.36, green: 0.81, blue: 0.91, alpha: 1))
+        hudDiamondGold = tinted(loadImage("hud/pause_button.png"), UIColor(red: 0.91, green: 0.75, blue: 0.41, alpha: 1))
     }
 
     /**
