@@ -19,6 +19,13 @@ enum Sprites {
     static var holdHit: CGImage?
     static var flickHit: CGImage?
     static var catchHit: CGImage?
+    /// 官方 HUD 贴图（官方 APK 提取）
+    static var hudPauseButton: CGImage?
+    static var hudPauseIcon: CGImage?
+    static var hudSongLabel: CGImage?
+    static var hudScoreBack: CGImage?
+    static var hudRatingBack: CGImage?
+    static var hudRatingFill: CGImage?
 
     private static var inited = false
 
@@ -44,6 +51,13 @@ enum Sprites {
         holdHit = loadImage("notes/hold_hit.png") ?? hold
         flickHit = loadImage("notes/flick_hit.png") ?? flick
         catchHit = loadImage("notes/catch_hit.png") ?? catchNote
+        // 官方 HUD 贴图（从官方 APK 提取）
+        hudPauseButton = loadImage("hud/pause_button.png")
+        hudPauseIcon = loadImage("hud/pause_icon.png")
+        hudSongLabel = loadImage("hud/song_label.png")
+        hudScoreBack = loadImage("hud/score_back.png")
+        hudRatingBack = loadImage("hud/rating_back.png")
+        hudRatingFill = loadImage("hud/rating_fill.png")
     }
 
     /**

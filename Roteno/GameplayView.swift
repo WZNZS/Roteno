@@ -148,6 +148,7 @@ final class GameplayView: UIView {
 
     // 布局
     private var pauseRect = CGRect.zero
+    private var pauseBtnRect = CGRect.zero
     private var btnA = CGRect.zero, btnB = CGRect.zero, btnC = CGRect.zero
 
     private var link: CADisplayLink?
@@ -339,10 +340,12 @@ final class GameplayView: UIView {
         }
     }
 
-    /// 暂停热区 = 画面中央的 Combo 菱形
+    /// 暂停热区 = 官方右上角暂停按钮 + 中央 Combo 菱形
     private func updatePauseRect() {
         let r = Ui.dp(62)
         pauseRect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
+        let s = Ui.dp(46)
+        pauseBtnRect = CGRect(x: W - insetRight - s - Ui.dp(10), y: insetTop + Ui.dp(10), width: s, height: s)
     }
 
     private func layoutOverlayButtons() {
@@ -805,7 +808,7 @@ final class GameplayView: UIView {
         updatePauseRect()
         for touch in touches {
             let p = touch.location(in: self)
-            if pauseRect.contains(p) {
+            if pauseRect.contains(p) || pauseBtnRect.contains(p) {
                 pauseGame()
                 swallowUp = true
                 return
@@ -1463,6 +1466,13 @@ final class GameplayView: UIView {
         let y = insetTop + Ui.dp(34)
         let ds = Ui.dp(5.2)
 
+        // 右上：官方暂停按钮（官方 APK 提取贴图），兼作暂停热区
+        if let pb = Sprites.hudPauseButton {
+            Sprites.draw(c, pb, cx: pauseBtnRect.midX, cy: pauseBtnRect.midY, size: pauseBtnRect.width, alpha: 0.88)
+            if let pi2 = Sprites.hudPauseIcon {
+                Sprites.draw(c, pi2, cx: pauseBtnRect.midX, cy: pauseBtnRect.midY, size: pauseBtnRect.width * 0.40, alpha: 0.95)
+            }
+        }
         // 左：全连（FC）灯（避开刘海/灵动岛安全区）
         let fcOn = miss == 0
         let apOn = good == 0 && miss == 0
@@ -1473,8 +1483,8 @@ final class GameplayView: UIView {
         let lx = leftX
         drawLamp(c, lx + lw + Ui.dp(13), y - Ui.dp(4), ds, fcOn, 0xFF4FC8E8)
 
-        // 右：完美演奏（AP）灯
-        let rx = W - insetRight - Ui.dp(24)
+        // 右：完美演奏（AP）灯（左侧让位给官方暂停按钮）
+        let rx = W - insetRight - Ui.dp(78)
         Ui.textRight(c, "完美演奏", rx, y, font: fSmall10, color: apOn ? col(0xFFE9E3D8) : col(0xFF6B6255), kern: 1.0)
         let rw = Ui.textWidth("完美演奏", font: fSmall10, kern: 1.0)
         drawLamp(c, rx - rw - Ui.dp(13), y - Ui.dp(4), ds, apOn, 0xFFE8C069)
@@ -1531,9 +1541,14 @@ final class GameplayView: UIView {
         let dur = max(0.1, chart.duration)
         let p = Ui.clampF(t / dur, 0, 1)
 
-        // 底部：左曲名 / 右等级
+        // 底部：左曲名（官方标签底板）/ 右等级
         let fSmall = boldFont(Ui.dp(11))
-        Ui.drawText(c, song.title, x: leftX, y: baseY - Ui.dp(26), font: fSmall, color: uiColor(0xD9F2ECE1))
+        let titleY = baseY - Ui.dp(26)
+        if let plate = Sprites.hudSongLabel {
+            let ph = Ui.dp(44)
+            Sprites.draw(c, plate, cx: leftX + Ui.dp(14), cy: titleY - Ui.dp(7), size: ph, alpha: 0.9)
+        }
+        Ui.drawText(c, song.title, x: leftX, y: titleY, font: fSmall, color: uiColor(0xD9F2ECE1))
         Ui.textRight(c, "Lv. \(song.level(diff))", rightX, baseY - Ui.dp(26), font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
 
         let y = baseY - Ui.dp(12)
