@@ -64,7 +64,7 @@ RotenoIOS/
 
 - 仓库：<https://github.com/WZNZS/Roteno>（公开仓库，Actions 免费；`main` 为源码，构建配置见 `builder.json`：`ios.configuration = Release`）
 - 构建命令（在工程目录）：`builder ios build --unsigned --timeout 45m --output E:\iOSDev\ipa`
-- 最新产出：`E:\iOSDev\ipa\RotenoIOS-9abbda66.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
+- 最新产出：`E:\iOSDev\ipa\RotenoIOS-2c749a87.ipa`（Release 配置，11.7 MB，`Payload/Roteno.app`；bundle id `com.roteno.ios`，最低 iOS 14.0，仅横屏，`CFBundleDisplayName = Roteno`；内含 3 首 wav、12 张 .rot、10 个 sfx、15 张 png、2 个 ttf）
 - 已修问题（云构建 + 真机截图反馈）：
   1. `AVAudioFormat(standardFormatWithSampleRate:channels:)` 是可失败初始化器需 `!`（AudioEngine/Sfx）；
   2. `CGContext` 没有 `textDrawingMode` 属性，改用 `ctx.setTextDrawingMode(.stroke/.fill)`（Ui.swift）；
@@ -106,7 +106,7 @@ RotenoIOS/
 
 剩余需本人操作：
 
-1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-9abbda66.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
+1. **签名安装**：手机插本机 USB，运行 `E:\iOSDev\tools\Sideloadly\sideloadly.exe`，把 `E:\iOSDev\ipa\RotenoIOS-2c749a87.ipa` 拖入，Apple ID 填本人账号点 Start；首次需在 iPhone「设置 → 通用 → VPN与设备管理」信任证书。
 2. **真机验收**：文字是否正向、圆盘比例、音符近大远小、陀螺仪 1:1 旋转手感、设置里的延迟校正（6 次点击后双线重叠响重音、滑杆微调）、六类音符判定与结算；有问题再修后重跑 `builder ios build --unsigned` 替换 ipa。
 
 ## 调试开关
@@ -138,3 +138,13 @@ RotenoIOS/
 - **判定文字**：原版命中显示 PERFECT+/PERFECT 等竖排评级文本（金币色、斜体、描边），已在 drawFx 中以原生文本复刻（P+ 金 / P 银 / GREAT 绿 / MISS 红）。
 - 皮肤资源结构：NoteSkinSO（circular/circularlegacy/flat/long/classic）含 tilt3d、extraScaleValue=1.2 字段；命中特效、判定贴图由皮肤 SO 的 particlePrefabCollection 提供、官方音符预制体实锤（TapNote scale=(-1.7,1.4)：白环径向:切向=1.214 恒定、X 镜像、无过圈附加拉伸；Tap 精灵 260×260@PPU120=世界 2.1667）、官方 Rotate 配色（右/顺时针 #FF3380、左/逆时针 #55DFFF、spawnCircleRadius=3.0）、官方 RANK-01~10 徽章（709×709，EX+/EX、S+/S 共图）、Score Back 分数底板已接入（EX→01、S→03、A→05、B→06、C→07、D→08、E→09、F→10）、官方 Slide 刀形接入 Hold（圆环对齐判定半径、光刃拖向圆心）、Rotate 环对齐官方 30 段雪佛龙平铺。
 - 逆向工作目录：E://Roteno//official（ext/libil2cpp.so、global-metadata.dat、dump.cs、bundle 场景 JSON、提取贴图）。
+
+### 第七轮：官方 MuMu 实机对照——界面观感整体重对齐
+
+- 把官方 APK 装进 MuMu（adb 安装 + TapTap 登录）截取真实游玩画面逐项对照（截图存 E:////Roteno////official////shots////）。
+- 背景：由暗棕色平面改为**盘内星空星云 + 地平线暖光**（垂直渐变 + 底部橙色辉光 + 左上星云微光，裁剪进判定圆），盘外深蓝夜色；星空不再随盘面旋转（官方确认）。
+- 判定圈：左右两侧补上**白色双弧括弧**（官方标志性元素）。
+- 光轨：楔形由饱和蓝改为**柔和白蓝双层**（α0.20/0.16）+ **中央细亮线**（官方光轨中轴线，α0.85 白 + 光晕）。
+- 中央菱形 = 纯暂停键（深色 + 白色双杠，点击暂停），连击数移到**右下角大数字**（官方位置），底部改屏幕最下沿青色进度条；移除右上暂停按钮；分数去掉两侧短横。
+- 新增沿轨道的灰色 MISS 标记（失误音符角度处，1s 淡出）；音符新增青色辉光（越近判定圈越亮）。
+- 构建 RotenoIOS-2c749a87.ipa。
