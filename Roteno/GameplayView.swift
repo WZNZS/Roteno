@@ -1255,6 +1255,7 @@ final class GameplayView: UIView {
         let spin = t * (cw ? 55 : -55)
         let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
         let colr = uiColor(colv, alpha: CGFloat(0.90 * al))
+        let lw = Ui.dp(1.2) + sz * 0.30
         let chev = cw ? Sprites.hudChevronRed : Sprites.hudChevronBlue
         if let chev = chev {
             for k in 0..<cnt {
