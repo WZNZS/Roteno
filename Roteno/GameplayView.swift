@@ -1162,15 +1162,25 @@ final class GameplayView: UIView {
             let aRad = CGFloat(nd.angle + rotation) * .pi / 180
             let half = CGFloat(GameplayView.GUIDE_HALF_DEG) * .pi / 180
             let wGlow = r * tan(half)
-            // 中央细亮线（官方光轨的中轴线）
-            Ui.line(c, x1: cx, y1: cy, x2: cx + sin(aRad) * r, y2: cy - cos(aRad) * r,
-                    uiColor(0xFFDCEFFA, alpha: CGFloat(0.30 * fadeIn)), width: Ui.dp(4))
-            Ui.line(c, x1: cx, y1: cy, x2: cx + sin(aRad) * r, y2: cy - cos(aRad) * r,
-                    uiColor(0xFFF4FAFF, alpha: CGFloat(0.85 * fadeIn)), width: Ui.dp(1.5))
+            // 官方实测（pg_6 逐像素）：楔形辉光 = 中性白蓝 α≈10% 柔和渐变；
+            // 细亮线 = 白蓝 α≈0.42 贯穿整条直径（过圆心后远半段约 60% 亮度渐隐）
+            let dx = sin(aRad), dy = -cos(aRad)
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 1.5,
+                       col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.05 * fadeIn)))
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow,
-                       col: uiColor(0xFF9CC2F2, alpha: CGFloat(0.20 * fadeIn)))
+                       col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.10 * fadeIn)))
             drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.45,
-                       col: uiColor(0xFFBFD9F5, alpha: CGFloat(0.16 * fadeIn)))
+                       col: uiColor(0xFFD8E4F2, alpha: CGFloat(0.10 * fadeIn)))
+            // 近半段（圆心→音符）
+            Ui.line(c, x1: cx, y1: cy, x2: cx + dx * r, y2: cy + dy * r,
+                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.14 * fadeIn)), width: Ui.dp(4.5))
+            Ui.line(c, x1: cx, y1: cy, x2: cx + dx * r, y2: cy + dy * r,
+                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.42 * fadeIn)), width: Ui.dp(2))
+            // 远半段（圆心→对侧，渐隐）
+            Ui.line(c, x1: cx, y1: cy, x2: cx - dx * r, y2: cy - dy * r,
+                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.09 * fadeIn)), width: Ui.dp(4.5))
+            Ui.line(c, x1: cx, y1: cy, x2: cx - dx * r, y2: cy - dy * r,
+                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.26 * fadeIn)), width: Ui.dp(2))
         }
 
         // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
