@@ -1144,6 +1144,8 @@ final class GameplayView: UIView {
                        col: uiColor(0xFF0894FF, alpha: 0.88))
         }
 
+        // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
+        var drawList: [(nd: NoteData, p: Float, r: CGFloat)] = []
         for nd in chart.notes {
             let dt = t - nd.spawnTime
             if dt < 0 { continue }
@@ -1152,8 +1154,13 @@ final class GameplayView: UIView {
             if nd.state == NoteData.ST_HOLDING { continue }
             // 已判定的 Tap/Both 按原版行为继续沿半径加速飞出（越飞越大，自然离屏）
             if nd.state == NoteData.ST_DONE && nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
-
-            let r = perspectiveRadius(p)
+            drawList.append((nd, p, perspectiveRadius(p)))
+        }
+        drawList.sort { $0.r > $1.r }
+        for item in drawList {
+            let nd = item.nd
+            let p = item.p
+            let r = item.r
             let screenAngle = nd.angle + rotation
             let a = CGFloat(screenAngle) * .pi / 180
             let x = cx + sin(a) * r
