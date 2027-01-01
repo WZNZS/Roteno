@@ -1324,6 +1324,7 @@ final class GameplayView: UIView {
         // 每段贴图 200px 对应切向弧长 2πr/30，103px 对应径向厚度；尖端指向旋转方向
         let cnt = 30
         let spin = t * (cw ? 55 : -55)
+        let chev = cw ? Sprites.hudChevronRed : Sprites.hudChevronBlue
         if let chev = chev {
             let segLen = 2 * .pi * r / CGFloat(cnt)
             let sc = segLen / 200 * 1.12
@@ -1333,7 +1334,7 @@ final class GameplayView: UIView {
                 let px = cx + sin(ar) * r, py = cy - cos(ar) * r
                 // 贴图尖端(上方)旋转后指向切向旋转方向：cw=ang+90，ccw=ang-90
                 let deg = CGFloat(ang + (cw ? 90 : -90))
-                Sprites.drawAniso(c, chev, cx: px, py: py, w: 103 * sc, h: 200 * sc, deg, alpha: CGFloat(0.95 * al))
+                Sprites.drawAniso(c, chev, cx: px, cy: py, w: 103 * sc, h: 200 * sc, deg, alpha: CGFloat(0.95 * al))
             }
         } else {
             let sz = Ui.dp(6.4) * CGFloat(0.62 + 0.55 * Ui.clampF(p, 0, 1))
