@@ -1233,7 +1233,8 @@ final class GameplayView: UIView {
             let x = cx + sin(a) * r
             let y = cy - cos(a) * r
 
-            let alpha: CGFloat = 1
+            // 官方 pg_1 实测：音符从中心出生时半透明，随飞行渐显到不透明
+            let alpha: CGFloat = 0.15 + 0.85 * CGFloat(Ui.clampF((p - 0.08) / 0.55, 0, 1))
             if nd.type == NoteData.TYPE_ROTATE {
                 drawRotateNote(c, t, nd, p, Float(alpha))
                 continue
@@ -1253,7 +1254,7 @@ final class GameplayView: UIView {
             }
             // 音符辉光（官方：音符自带柔和光环，越靠近判定圈越亮）——径向渐变
             // Catch 用淡白粉辉光（官方为品红液滴+白环，无青色光）
-            let glowA = 0.12 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))
+            let glowA = (0.12 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))) * alpha
             let g = size * 1.05
             let glowCol: UInt32 = nd.type == NoteData.TYPE_CATCH ? 0xFFF0CCE8 : 0xFF2FB8F0
             Ui.radialGradient(c, clip: CGRect(x: x - g, y: y - g, width: g * 2, height: g * 2),
@@ -1537,7 +1538,7 @@ final class GameplayView: UIView {
     }
 
     private func drawCenter(_ c: CGContext, _ t: Float) {
-        // 中央菱形 = 官方样式：深色菱形 + 白色暂停双杠（同时是暂停热区）
+        // 中央菱形 = 官方样式：半透明菱形（pg_1 实测：描边可见、填充极淡，轨道线/音符从底下穿过仍可见）
         // 官方实机比例：菱形宽 ≈ 8.9% 屏宽 → half ≈ dp(38)
         let half = Ui.dp(38)
         let d = CGMutablePath()
@@ -1546,11 +1547,11 @@ final class GameplayView: UIView {
         d.addLine(to: CGPoint(x: cx, y: cy + half))
         d.addLine(to: CGPoint(x: cx - half * 1.06, y: cy))
         d.closeSubpath()
-        Ui.fillPath(c, d, col(0xE60D1016))
-        Ui.strokePath(c, d, uiColor(0xFFFFFFFF, alpha: 0.20), width: Ui.dp(1.2), cap: .round)
+        Ui.fillPath(c, d, uiColor(0xFF0D1016, alpha: 0.28))
+        Ui.strokePath(c, d, uiColor(0xFFFFFFFF, alpha: 0.30), width: Ui.dp(1.2), cap: .round)
         let bw = Ui.dp(4), bh = Ui.dp(18), gap = Ui.dp(6)
-        Ui.fillRect(c, CGRect(x: cx - gap / 2 - bw, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
-        Ui.fillRect(c, CGRect(x: cx + gap / 2, y: cy - bh / 2, width: bw, height: bh), col(0xE6F2ECE1))
+        Ui.fillRect(c, CGRect(x: cx - gap / 2 - bw, y: cy - bh / 2, width: bw, height: bh), uiColor(0xFFF2ECE1, alpha: 0.55))
+        Ui.fillRect(c, CGRect(x: cx + gap / 2, y: cy - bh / 2, width: bw, height: bh), uiColor(0xFFF2ECE1, alpha: 0.55))
     }
 
     /// FC / AP 指示灯：菱形，满足条件实心，破一次变空心
