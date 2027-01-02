@@ -1868,100 +1868,104 @@ final class GameplayView: UIView {
         c.translateBy(x: 0, y: offset)
 
         let dcol = Ui.DIFF_COLORS[diff]
-        // 官方几何（1450×819 截图实测）：椭圆心 (0.497,0.425)，半径 (0.350W, 0.355H)
+        // 官方几何（1450×819 截图拟合）：盘面是正圆——圆心 (0.497W, 0.494H)、R=0.35W，
+        // 上下出血到屏幕外被裁切（早期"扁椭圆"测量是把曲绘边缘辉光混进了检测）
         let ecx = W * 0.497
-        let ecy = H * 0.425
-        let erx = W * 0.350
-        let ery = H * 0.355
-        let ePath = CGPath(ellipseIn: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), transform: nil)
+        let ecy = H * 0.494
+        let R = W * 0.350
+        let ePath = CGPath(ellipseIn: CGRect(x: ecx - R, y: ecy - R, width: R * 2, height: R * 2), transform: nil)
 
-        // 椭圆外的暗色渐晕 + 装饰外环（官方曲绘模糊边缘）
+        // 圆外的暖色渐晕（官方为曲绘模糊外溢）+ 装饰外环
         Ui.radialGradient(c, clip: CGRect(x: 0, y: 0, width: W, height: H),
-                          colors: [uiColor(0xFF1A1613, alpha: 0), uiColor(0xFF262019, alpha: 0.9)],
-                          locations: [0.62, 1], center: CGPoint(x: ecx, y: ecy), radius: erx * 1.25)
-        let outerPath = CGPath(ellipseIn: CGRect(x: ecx - erx * 1.18, y: ecy - ery * 1.18, width: erx * 2.36, height: ery * 2.36), transform: nil)
+                          colors: [uiColor(0xFF4A4046, alpha: 0), uiColor(0xFF2A2326, alpha: 0.85)],
+                          locations: [0.72, 1], center: CGPoint(x: ecx, y: ecy), radius: R * 1.35)
+        let outerPath = CGPath(ellipseIn: CGRect(x: ecx - R * 1.10, y: ecy - R * 1.10, width: R * 2.20, height: R * 2.20), transform: nil)
         Ui.strokePath(c, outerPath, col(0x14F0E8DC), width: Ui.dp(1.2))
-        let outer2 = CGPath(ellipseIn: CGRect(x: ecx - erx * 1.30, y: ecy - ery * 1.30, width: erx * 2.60, height: ery * 2.60), transform: nil)
-        Ui.strokePath(c, outer2, col(0x0DF0E8DC), width: Ui.dp(1))
 
-        // 碟面：伪曲绘（主题色斜带 + 圆环图案 + 星点），官方圈内是曲绘
+        // 碟面：伪曲绘（主题色斜带 + 圆环图案 + 星点 + 底部压暗），官方圈内是曲绘
         let ac: UInt32 = song.theme == 1 ? 0xFFC25A6E : (song.theme == 2 ? 0xFF7C9E63 : 0xFFC08A3E)
         let dir: CGFloat = song.theme % 2 == 0 ? 1 : -1
         c.saveGState()
         c.addPath(ePath)
         c.clip()
-        Ui.fillRect(c, CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), col(0xFF141419))
+        Ui.fillRect(c, CGRect(x: ecx - R, y: ecy - R, width: R * 2, height: R * 2), col(0xFF141419))
         // 斜带 ×2（同选曲曲绘语言，放大版）
-        let bandL = ecx - erx * 1.15
-        let bandW = erx * 2.30
+        let bandL = ecx - R * 1.15
+        let bandW = R * 2.30
         let b1 = CGMutablePath()
-        b1.move(to: CGPoint(x: bandL, y: ecy + ery * 0.34))
-        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.62))
-        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.36))
-        b1.addLine(to: CGPoint(x: bandL, y: ecy + ery * 0.60))
+        b1.move(to: CGPoint(x: bandL, y: ecy + R * 0.18))
+        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - R * 0.30))
+        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - R * 0.12))
+        b1.addLine(to: CGPoint(x: bandL, y: ecy + R * 0.36))
         b1.closeSubpath()
         Ui.fillPath(c, b1, uiColor(ac, alpha: 0.30))
         let b2 = CGMutablePath()
-        b2.move(to: CGPoint(x: bandL, y: ecy + ery * 0.82))
-        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.10))
-        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.03))
-        b2.addLine(to: CGPoint(x: bandL, y: ecy + ery * 0.89))
+        b2.move(to: CGPoint(x: bandL, y: ecy + R * 0.50))
+        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy - R * 0.02))
+        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy + R * 0.03))
+        b2.addLine(to: CGPoint(x: bandL, y: ecy + R * 0.55))
         b2.closeSubpath()
         Ui.fillPath(c, b2, uiColor(ac, alpha: 0.44))
         // 大圆环图案
-        Ui.strokeCircle(c, cx: ecx + (dir > 0 ? erx * 0.34 : -erx * 0.34), cy: ecy - ery * 0.42,
-                        r: erx * 0.30, uiColor(ac, alpha: 0.34), width: Ui.dp(2))
+        Ui.strokeCircle(c, cx: ecx + (dir > 0 ? R * 0.28 : -R * 0.28), cy: ecy - R * 0.29,
+                        r: R * 0.26, uiColor(ac, alpha: 0.34), width: Ui.dp(2))
         // 星点
-        for i in 0..<34 {
-            let sx = ecx - erx + CGFloat((i * 97) % 100) / 100 * erx * 2
-            let sy = ecy - ery + CGFloat((i * 53) % 100) / 100 * ery * 2
+        for i in 0..<46 {
+            let sx = ecx - R + CGFloat((i * 97) % 100) / 100 * R * 2
+            let sy = ecy - R + CGFloat((i * 53) % 100) / 100 * R * 2
+            let dx = sx - ecx, dy = sy - ecy
+            if dx * dx + dy * dy > R * R { continue }
             let tw = 0.5 + 0.5 * CGFloat(sin(Double(i) * 2.1))
             Ui.fillRect(c, CGRect(x: sx, y: sy, width: Ui.dp(1.6), height: Ui.dp(1.6)),
                         uiColor(0xFFF0E8DC, alpha: 0.14 + 0.30 * tw))
         }
         // 底部压暗，让白字可读
-        Ui.linearGradient(c, clip: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2),
+        Ui.linearGradient(c, clip: CGRect(x: ecx - R, y: ecy - R, width: R * 2, height: R * 2),
                           colors: [uiColor(0xFF100D18, alpha: 0), uiColor(0xFF100D18, alpha: 0.55)],
                           locations: [0, 1],
-                          start: CGPoint(x: ecx, y: ecy - ery + ery * 1.1),
-                          end: CGPoint(x: ecx, y: ecy + ery))
+                          start: CGPoint(x: ecx, y: ecy + R * 0.15),
+                          end: CGPoint(x: ecx, y: ecy + R))
         c.restoreGState()
 
-        // 难度色环 + 外圈刻度盘（官方同款）
+        // 难度色环 + 外圈刻度盘（官方同款：90 根，每 5 根加长）
         Ui.strokePath(c, ePath, uiColor(dcol, alpha: 0.95), width: Ui.dp(4))
-        for i in 0..<72 {
-            let a = CGFloat(i) / 72 * 2 * .pi
+        for i in 0..<90 {
+            let a = CGFloat(i) / 90 * 2 * .pi
             let c1 = cos(a), s1 = sin(a)
-            let long = i % 6 == 0
+            let long = i % 5 == 0
             let len = long ? Ui.dp(9) : Ui.dp(5)
-            let x1 = ecx + s1 * (erx + Ui.dp(7))
-            let y1 = ecy - c1 * (ery + Ui.dp(7))
-            let x2 = ecx + s1 * (erx + Ui.dp(7) + len)
-            let y2 = ecy - c1 * (ery + Ui.dp(7) + len)
+            let x1 = ecx + s1 * (R + Ui.dp(7))
+            let y1 = ecy - c1 * (R + Ui.dp(7))
+            let x2 = ecx + s1 * (R + Ui.dp(7) + len)
+            let y2 = ecy - c1 * (R + Ui.dp(7) + len)
             Ui.line(c, x1: x1, y1: y1, x2: x2, y2: y2,
                     uiColor(dcol, alpha: long ? 0.55 : 0.30), width: Ui.dp(1.3))
         }
 
-        // 分数（白，黑描边）+ 下一评级分差（金）
+        // 分数（白，黑描边，左对齐）+ 下一评级分差（金，与分数左对齐）
         let k = Ui.clampF((resultTime - 0.15) / 1.0, 0, 1)
         let shownScore = Int(Float(score) * Float(Ui.easeOutCubic(CGFloat(k))))
-        Ui.textCenter(c, String(shownScore), W * 0.345, H * 0.315, font: numFont(Ui.dp(34)), color: col(0xFFF5F2EE),
-                      kern: 0.02 * 34, shadow: (Ui.dp(7), uiColor(0xCC000000)))
+        let scoreF = numFont(Ui.dp(34))
+        let scoreStr = String(shownScore)
+        let scoreW = Ui.textWidth(scoreStr, font: scoreF, kern: 0.02 * 34)
+        let scoreX = W * 0.345 - scoreW / 2
+        Ui.drawText(c, scoreStr, x: scoreX, y: H * 0.315, font: scoreF, color: col(0xFFF5F2EE),
+                    kern: 0.02 * 34, shadow: (Ui.dp(7), uiColor(0xCC000000)))
         let thresholds: [Int] = [500000, 600000, 700000, 800000, 850000, 900000, 950000, 980000, 1000000, 1008000]
         var next: Int = 0
         for th in thresholds where score < th { next = th; break }
         if next > 0 && !practice {
             let delta = max(0, next - score)
-            Ui.textCenter(c, String(format: "+%07d", delta), W * 0.345, H * 0.385,
-                          font: numFont(Ui.dp(15)), color: col(0xFFE8BC4A), shadow: (Ui.dp(4), uiColor(0x99000000)))
+            Ui.drawText(c, String(format: "+%07d", delta), x: scoreX + Ui.dp(2), y: H * 0.385,
+                        font: numFont(Ui.dp(15)), color: col(0xFFE8BC4A), shadow: (Ui.dp(4), uiColor(0x99000000)))
         }
 
         // 评级徽章（官方 RANK 图）——圆内左中
         let rk = rank()
         if let badge = Sprites.hudRanks[rk] {
-            Sprites.draw(c, badge, cx: W * 0.314, cy: H * 0.558, size: Ui.dp(64), alpha: 1)
+            Sprites.draw(c, badge, cx: W * 0.317, cy: H * 0.52, size: W * 0.145, alpha: 1)
         } else {
-            Ui.textCenter(c, rk, W * 0.314, H * 0.558, font: numFont(Ui.dp(30)), color: col(rankColor(rk)))
+            Ui.textCenter(c, rk, W * 0.317, H * 0.52, font: numFont(Ui.dp(30)), color: col(rankColor(rk)))
         }
 
         // 难度 chip（圈内左上）：难度名（· Lv.n，谱面声明了等级才显示）
@@ -1969,7 +1973,7 @@ final class GameplayView: UIView {
         let chipS = lv > 0 ? "\(Ui.DIFF_NAMES[diff]) · Lv.\(lv)" : Ui.DIFF_NAMES[diff]
         let chipF = boldFont(Ui.dp(10))
         let chipW = Ui.textWidth(chipS, font: chipF) + Ui.dp(16)
-        let chipR = CGRect(x: W * 0.214, y: H * 0.24, width: chipW, height: Ui.dp(15))
+        let chipR = CGRect(x: W * 0.214, y: H * 0.185, width: chipW, height: Ui.dp(15))
         Ui.fillRoundRect(c, chipR, radius: Ui.dp(3), col(0x88000000))
         Ui.drawText(c, chipS, x: chipR.minX + Ui.dp(8), y: chipR.midY + chipF.capHeight * 0.5, font: chipF, color: col(0xFFF2ECE1))
 
@@ -1978,7 +1982,7 @@ final class GameplayView: UIView {
             let lvS = "Lv. \(lv)"
             let lvF = boldFont(Ui.dp(9.5))
             let lvW = Ui.textWidth(lvS, font: lvF) + Ui.dp(12)
-            let lvR = CGRect(x: W * 0.245, y: H * 0.725, width: lvW, height: Ui.dp(14))
+            let lvR = CGRect(x: W * 0.245, y: H * 0.75, width: lvW, height: Ui.dp(14))
             Ui.fillRoundRect(c, lvR, radius: Ui.dp(3), col(dcol))
             Ui.drawText(c, lvS, x: lvR.minX + Ui.dp(6), y: lvR.midY + lvF.capHeight * 0.5, font: lvF, color: col(0xFFFFFFFF))
         }
@@ -1989,9 +1993,9 @@ final class GameplayView: UIView {
         let jCols: [UInt32] = [0xFF8FE8E0, 0xFF8FD0E8, 0xFFA8C8E0, 0xFFE88A8A]
         let jx = W * 0.012
         let jw = W * 0.108
-        let jh = H * 0.052
+        let jh = H * 0.043
         for i in 0..<4 {
-            let jy = H * (0.498 + 0.0635 * CGFloat(i))
+            let jy = H * (0.514 + 0.0635 * CGFloat(i))
             let r = CGRect(x: jx, y: jy, width: jw, height: jh)
             Ui.fillRoundRect(c, r, radius: jh * 0.28, col(0x66000000))
             // 最高非零判定行左侧白色高亮条（官方同款）
@@ -2005,8 +2009,8 @@ final class GameplayView: UIView {
         }
 
         // 底部徽章行：通关 / 全连 / 完美演奏（点亮带框，未点灰）
-        let bY = H * 0.818
-        let bH = H * 0.056
+        let bY = H * 0.846
+        let bH = H * 0.048
         let bW = W * 0.152
         let fc = judged > 0 && miss == 0 && good == 0
         let apf = fc && perfect == 0
@@ -2036,9 +2040,9 @@ final class GameplayView: UIView {
         }
 
         // 曲名 / 曲师
-        Ui.textCenter(c, song.title, W * 0.497, H * 0.905, font: boldFont(Ui.dp(15)), color: col(0xFFF2ECE1))
+        Ui.textCenter(c, song.title, W * 0.497, H * 0.922, font: boldFont(Ui.dp(15)), color: col(0xFFF2ECE1))
         if song.artist.count > 0 {
-            Ui.textCenter(c, song.artist, W * 0.497, H * 0.955, font: medFont(Ui.dp(9.5)), color: col(0xFF9A9288))
+            Ui.textCenter(c, song.artist, W * 0.497, H * 0.958, font: medFont(Ui.dp(9.5)), color: col(0xFF9A9288))
         }
 
         // 右上 分享（装饰）
@@ -2053,11 +2057,10 @@ final class GameplayView: UIView {
         Ui.strokePath(c, shp, col(0xCCF2ECE1), width: Ui.dp(1.4))
         Ui.textCenter(c, "分享", shx, shy + shs + Ui.dp(10), font: medFont(Ui.dp(9)), color: col(0xCCF2ECE1))
 
-        // 按钮：左下 重试 / 右下 返回选曲（官方为左下重试、右下继续）
-        let bh = H * 0.072
-        let bw = W * 0.098
-        btnA = CGRect(x: W * 0.012, y: H * 0.90, width: bw, height: bh)
-        btnB = CGRect(x: W - max(insetRight, W * 0.012) - bw, y: H * 0.90, width: bw, height: bh)
+        // 按钮（官方位置）：左下 重试圆钮 (0.052W,0.851H) / 右下 返回 (0.922W,0.851H)
+        let bs = W * 0.055
+        btnA = CGRect(x: W * 0.052 - bs / 2, y: H * 0.851 - bs / 2, width: bs, height: bs)
+        btnB = CGRect(x: W * 0.922 - bs / 2, y: H * 0.851 - bs / 2, width: bs, height: bs)
         drawBtn(c, btnA, "重试", Ui.ACCENT)
         drawBtn(c, btnB, "返回", 0x00000000)
 
