@@ -1853,135 +1853,170 @@ final class GameplayView: UIView {
         c.restoreGState()
     }
 
-    /// 横屏结算：左栏曲名/分数/评级，右栏判定堆叠条 + legend + ACC/分差
+    /// 横屏结算：官方现行版布局（SongResultV2Window 实机截图逆向）——
+    /// 大椭圆碟面（难度色环+刻度盘）+ 分数/下一评级差 + 评级徽章 + 左侧判定盒 +
+    /// 底部 通关/全连/完美演奏 徽章行 + 曲名曲师 + 左右角 重试/返回 按钮
     private func drawResultLand(_ c: CGContext) {
         resultAnim = Ui.clampF(resultTime / 0.42, 0, 1)
         let ease = Ui.easeOutCubic(CGFloat(resultAnim))
-        let safeW = W - insetLeft - insetRight
-        let pw = min(safeW - Ui.dp(40), Ui.dp(860))
-        let ph = min(H - Ui.dp(20), Ui.dp(336))
-        let left = insetLeft + (safeW - pw) / 2
-        let top = (H - ph) / 2
         let offset = (1 - ease) * H * 0.9
 
-        Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xB30A0807))
+        // 底：官方结算背景为曲绘全屏模糊，这里用深色底
+        Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xE3100D0B))
 
         c.saveGState()
         c.translateBy(x: 0, y: offset)
 
-        let prl = CGRect(x: left, y: top, width: pw, height: ph)
-        Ui.fillCutRect(c, prl, cut: Ui.dp(26), col(0xFF121114))
-        Ui.strokeCutRect(c, prl, cut: Ui.dp(26), col(0x1FF0E8DC), width: Ui.dp(1.1))
+        let dcol = Ui.DIFF_COLORS[diff]
+        // 官方几何（1450×819 截图实测）：椭圆心 (0.497,0.425)，半径 (0.350W, 0.355H)
+        let ecx = W * 0.497
+        let ecy = H * 0.425
+        let erx = W * 0.350
+        let ery = H * 0.355
 
-        let padX = Ui.dp(30)
-        let colW = pw * 0.50
-        let lc = left + padX
-        let rx = left + colW
-        let rw = left + pw - padX - rx
-
-        // 分组线
-        Ui.fillRect(c, CGRect(x: left + colW - Ui.dp(28), y: top + Ui.dp(34), width: 1, height: ph - Ui.dp(68)), col(0x1AFFFFFF))
-
-        // ---------------- 左栏
-        var y = top + Ui.dp(34)
-        Ui.drawText(c, song.title, x: lc, y: y, font: boldFont(Ui.dp(19)), color: col(Ui.TEXT), maxWidth: colW - Ui.dp(110))
-
-        y += Ui.dp(22)
-        let fSmall = boldFont(Ui.dp(11))
-        let dn = Ui.DIFF_NAMES[diff]
-        Ui.drawText(c, dn, x: lc, y: y, font: fSmall, color: col(Ui.DIFF_COLORS[diff]))
-        var tail: String
-        if practice {
-            tail = "  练习"
-            if let cfg = practiceCfg {
-                tail += "  " + cfg.speedLabel() + "  " + Ui.mmss(CGFloat(sectionStart)) + "–" + Ui.mmss(CGFloat(sectionEnd))
-            }
-        } else {
-            tail = (cleared ? "  通关  " : "  未通关  ") + "\(Int(clearRate))%"
+        // 碟面：暗色渐变（官方为曲绘；本作无曲绘，用暗蓝紫星尘底）
+        let inner = CGPath(ellipseIn: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), transform: nil)
+        c.saveGState()
+        c.addPath(inner)
+        c.clip()
+        Ui.fillRect(c, CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), col(0xFF141220))
+        let gcx = ecx - erx * 0.2, gcy = ecy + ery * 0.15
+        Ui.radialGradient(c, clip: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2),
+                          colors: [uiColor(0xFF2A2440, alpha: 0.9), uiColor(0xFF100D18, alpha: 1)],
+                          locations: [0, 1], center: CGPoint(x: gcx, y: gcy), radius: erx * 1.3)
+        for i in 0..<26 {   // 淡星
+            let sx = ecx - erx + CGFloat((i * 97) % 100) / 100 * erx * 2
+            let sy = ecy - ery + CGFloat((i * 53) % 100) / 100 * ery * 2
+            Ui.fillRect(c, CGRect(x: sx, y: sy, width: Ui.dp(1.4), height: Ui.dp(1.4)), col(0x3CF0E8DC))
         }
-        let lAch = achievement()
-        if lAch.count > 0 { tail += "   ·   " + lAch }
-        let dnW = Ui.textWidth(dn, font: fSmall)
-        Ui.drawText(c, tail, x: lc + dnW, y: y, font: fSmall, color: col(Ui.TEXT2), maxWidth: left + colW - Ui.dp(28) - (lc + dnW))
+        c.restoreGState()
 
-        // 分数（Hero）：唯一的大字
+        // 难度色环 + 外圈刻度盘（官方同款）
+        Ui.strokePath(c, inner, uiColor(dcol, alpha: 0.95), width: Ui.dp(4))
+        for i in 0..<72 {
+            let a = CGFloat(i) / 72 * 2 * .pi
+            let c1 = cos(a), s1 = sin(a)
+            let long = i % 6 == 0
+            let len = long ? Ui.dp(9) : Ui.dp(5)
+            let x1 = ecx + s1 * (erx + Ui.dp(7))
+            let y1 = ecy - c1 * (ery + Ui.dp(7))
+            let x2 = ecx + s1 * (erx + Ui.dp(7) + len)
+            let y2 = ecy - c1 * (ery + Ui.dp(7) + len)
+            Ui.line(c, x1: x1, y1: y1, x2: x2, y2: y2,
+                    uiColor(dcol, alpha: long ? 0.55 : 0.30), width: Ui.dp(1.3))
+        }
+
+        // 分数（白，黑描边）+ 下一评级分差（金）
         let k = Ui.clampF((resultTime - 0.15) / 1.0, 0, 1)
         let shownScore = Int(Float(score) * Float(Ui.easeOutCubic(CGFloat(k))))
-        let scoreBase = top + Ui.dp(104)
-        Ui.drawText(c, String(shownScore), x: lc, y: scoreBase, font: numFont(Ui.dp(46)), color: col(0xFFF2ECE1),
-                    kern: 0.02 * 46, shadow: (Ui.dp(8), uiColor(0xAA000000, alpha: 0xAA / 255.0)))
-
-        // 这一把的事实：MAX COMBO / 新纪录
-        let fy = scoreBase + Ui.dp(28)
-        let fSmall105 = boldFont(Ui.dp(10.5))
-        let mcText = "MAX COMBO  \(maxCombo)"
-        Ui.drawText(c, mcText, x: lc, y: fy, font: fSmall105, color: col(Ui.TEXT2), kern: 0.8)
-        if newRecord && resultTime > 0.9 {
-            let bw2 = Ui.textWidth(mcText, font: fSmall105, kern: 0.8)
-            let nx = lc + bw2 + Ui.dp(22)
-            Ui.fillRect(c, CGRect(x: nx, y: fy - Ui.dp(8), width: Ui.dp(4), height: Ui.dp(4)), col(0xFFDDA85B))
-            Ui.drawText(c, "NEW RECORD", x: nx + Ui.dp(10), y: fy, font: fSmall105, color: col(0xFFDDA85B), kern: 0.8)
+        Ui.textCenter(c, String(shownScore), W * 0.345, H * 0.315, font: numFont(Ui.dp(34)), color: col(0xFFF5F2EE),
+                      kern: 0.02 * 34, shadow: (Ui.dp(7), uiColor(0xCC000000)))
+        let thresholds: [Int] = [500000, 600000, 700000, 800000, 850000, 900000, 950000, 980000, 1000000, 1008000]
+        var next: Int = 0
+        for th in thresholds where score < th { next = th; break }
+        if next > 0 && !practice {
+            let delta = max(0, next - score)
+            Ui.textCenter(c, String(format: "+%07d", delta), W * 0.345, H * 0.385,
+                          font: numFont(Ui.dp(15)), color: col(0xFFE8BC4A), shadow: (Ui.dp(4), uiColor(0x99000000)))
         }
 
-        // 评级徽章
-        let lcC = left + (colW - Ui.dp(28)) * 0.5
-        drawRankBadge(c, lcC, top + ph - Ui.dp(88), Ui.dp(40))
+        // 评级徽章（官方 RANK 图）——圆内左中
+        let rk = rank()
+        if let badge = Sprites.hudRanks[rk] {
+            Sprites.draw(c, badge, cx: W * 0.314, cy: H * 0.558, size: Ui.dp(64) * (W / 700), alpha: 1)
+        } else {
+            Ui.textCenter(c, rk, W * 0.314, H * 0.558, font: numFont(Ui.dp(30)), color: col(rankColor(rk)))
+        }
 
-        // ---------------- 右栏：一条堆叠条 + legend
-        let vals = [pp, perfect, good, miss]
-        let total = max(1, pp + perfect + good + miss)
-        let barY = top + Ui.dp(52)
-        let barH = Ui.dp(14)
-        let usable = rw - Ui.dp(2) * 3
-        var bx = rx
+        // 难度 chip（圈内左上）：难度名 · Lv
+        let lv = diff < song.levelDecl.count ? song.levelDecl[diff] : 0
+        let chipS = "\(Ui.DIFF_NAMES[diff]) · Lv.\(lv)"
+        let chipF = boldFont(Ui.dp(10))
+        let chipW = Ui.textWidth(chipS, font: chipF) + Ui.dp(16)
+        let chipR = CGRect(x: W * 0.214, y: H * 0.24, width: chipW, height: Ui.dp(15))
+        Ui.fillRoundRect(c, chipR, Ui.dp(3), col(0x88000000))
+        Ui.drawText(c, chipS, x: chipR.minX + Ui.dp(8), y: chipR.midY + chipF.capHeight * 0.5, font: chipF, color: col(0xFFF2ECE1))
+
+        // Lv. chip（圈内左下，难度色底）
+        let lvS = "Lv. \(lv)"
+        let lvF = boldFont(Ui.dp(9.5))
+        let lvW = Ui.textWidth(lvS, font: lvF) + Ui.dp(12)
+        let lvR = CGRect(x: W * 0.245, y: H * 0.725, width: lvW, height: Ui.dp(14))
+        Ui.fillRoundRect(c, lvR, Ui.dp(3), col(dcol))
+        Ui.drawText(c, lvS, x: lvR.minX + Ui.dp(6), y: lvR.midY + lvF.capHeight * 0.5, font: lvF, color: col(0xFFFFFFFF))
+
+        // 左侧判定盒（官方：Perfect+/Perfect/Good/Miss 英文，深色圆角块，青标签白数字）
+        let jNames = ["Perfect+", "Perfect", "Good", "Miss"]
+        let jVals = [pp, perfect, good, miss]
+        let jCols: [UInt32] = [0xFF8FE8E0, 0xFF8FD0E8, 0xFFA8C8E0, 0xFFE88A8A]
+        let jx = W * 0.012
+        let jw = W * 0.108
+        let jh = H * 0.052
         for i in 0..<4 {
-            if vals[i] <= 0 { continue }
-            let seg = usable * CGFloat(vals[i]) / CGFloat(total)
-            Ui.fillRect(c, CGRect(x: bx, y: barY, width: seg, height: barH), col(Ui.JUDGE_COLORS[i]))
-            bx += seg + Ui.dp(2)
-        }
-        if pp + perfect + good + miss == 0 {
-            Ui.fillRect(c, CGRect(x: rx, y: barY, width: rw, height: barH), col(0x1FF0E8DC))
-        }
-
-        let names = ["完美+", "完美", "良好", "失误"]
-        let colX = [rx, rx + rw * 0.52]
-        for i in 0..<4 {
-            let cx0 = colX[i / 2]
-            let cy0 = top + Ui.dp(90) + CGFloat(i % 2) * Ui.dp(26)
-            Ui.fillRect(c, CGRect(x: cx0, y: cy0 - Ui.dp(9), width: Ui.dp(10), height: Ui.dp(10)), col(Ui.JUDGE_COLORS[i]))
-            Ui.drawText(c, names[i], x: cx0 + Ui.dp(18), y: cy0, font: boldFont(Ui.dp(11)), color: col(Ui.TEXT2))
-            Ui.textRight(c, String(vals[i]), cx0 + rw * 0.44, cy0, font: numFont(Ui.dp(12)), color: col(Ui.TEXT))
+            let jy = H * (0.498 + 0.0635 * CGFloat(i))
+            let r = CGRect(x: jx, y: jy, width: jw, height: jh)
+            Ui.fillRoundRect(c, r, jh * 0.28, col(0x66000000))
+            Ui.drawText(c, jNames[i], x: r.minX + Ui.dp(9), y: r.midY + Ui.dp(9.5) * 0.36, font: boldFont(Ui.dp(9.5)), color: col(jCols[i]))
+            Ui.textRight(c, String(jVals[i]), r.maxX - Ui.dp(9), r.midY + Ui.dp(12) * 0.36,
+                         font: numFont(Ui.dp(12)), color: col(0xFFF2ECE1))
         }
 
-        // ACC / 与最佳的分差
-        let acc: Double = judged <= 0 ? 0 : (1.01 * Double(pp) + Double(perfect) + 0.2525 * Double(good)) / (1.01 * Double(judged)) * 100
-        let delta = score - bestBefore
-        let fTiny = medFont(Ui.dp(9))
-        Ui.drawText(c, "ACCURACY", x: rx, y: top + Ui.dp(156), font: fTiny, color: col(Ui.TEXT3), kern: 1.6)
-        Ui.drawText(c, "BEST", x: rx + rw * 0.55, y: top + Ui.dp(156), font: fTiny, color: col(Ui.TEXT3), kern: 1.6)
+        // 底部徽章行：通关 / 全连 / 完美演奏（点亮带框，未点灰）
+        let bY = H * 0.818
+        let bH = H * 0.056
+        let bW = W * 0.152
+        let fc = judged > 0 && miss == 0 && good == 0
+        let apf = fc && perfect == 0
+        let badges: [(String, UInt32, Bool, UInt32)] = [
+            ("通关", 0xFFF2ECE1, cleared, 0xFFF2ECE1),
+            ("全连", 0xFF5FD8E8, fc, 0xFF5FD8E8),
+            ("完美演奏", 0xFFE8C860, apf, 0xFFE8C860),
+        ]
+        for (i, b) in badges.enumerated() {
+            let bx = W * (0.3065 + 0.19 * CGFloat(i)) - bW / 2
+            let r = CGRect(x: bx, y: bY, width: bW, height: bH)
+            let litCol = b.1
+            if b.2 {
+                Ui.strokeRoundRect(c, r, bH * 0.2, uiColor(b.3, alpha: 0.9), width: Ui.dp(1.2))
+                let ds = Ui.dp(7)
+                let dm = CGPoint(x: r.minX + Ui.dp(15), y: r.midY)
+                let dp3 = CGMutablePath()
+                dp3.move(to: CGPoint(x: dm.x, y: dm.y - ds))
+                dp3.addLine(to: CGPoint(x: dm.x + ds * 0.8, y: dm.y))
+                dp3.addLine(to: CGPoint(x: dm.x, y: dm.y + ds))
+                dp3.addLine(to: CGPoint(x: dm.x - ds * 0.8, y: dm.y))
+                dp3.closeSubpath()
+                Ui.fillPath(c, dp3, col(b.3))
+            }
+            Ui.textCenter(c, b.0, r.midX + (b.2 ? Ui.dp(5) : 0), r.midY + Ui.dp(12) * 0.36,
+                          font: boldFont(Ui.dp(12)), color: col(b.2 ? litCol : 0xFF7A7268))
+        }
 
-        Ui.drawText(c, String(format: "%.2f%%", acc), x: rx, y: top + Ui.dp(184), font: numFont(Ui.dp(24)), color: col(Ui.TEXT))
-        let deltaStr: String
-        if practice { deltaStr = "—" }
-        else if bestBefore <= 0 { deltaStr = "—" }
-        else if delta > 0 { deltaStr = "+\(delta)" }
-        else if delta == 0 { deltaStr = "±0" }
-        else { deltaStr = String(delta) }
-        let deltaPos = !practice && bestBefore > 0 && delta > 0
-        Ui.drawText(c, deltaStr, x: rx + rw * 0.55, y: top + Ui.dp(184), font: numFont(Ui.dp(24)),
-                    color: deltaPos ? col(0xFF7C9E63) : col(Ui.TEXT2))
+        // 曲名 / 曲师
+        Ui.textCenter(c, song.title, W * 0.497, H * 0.905, font: boldFont(Ui.dp(15)), color: col(0xFFF2ECE1))
+        if song.artist.count > 0 {
+            Ui.textCenter(c, song.artist, W * 0.497, H * 0.955, font: medFont(Ui.dp(9.5)), color: col(0xFF9A9288))
+        }
 
-        // 按钮
-        let bh = Ui.dp(44)
-        let gapB = Ui.dp(10)
-        let by = top + ph - Ui.dp(18) - bh
-        let b1w = (rw - gapB) * 0.56
-        btnA = CGRect(x: rx, y: by, width: b1w, height: bh)
-        btnB = CGRect(x: rx + b1w + gapB, y: by, width: rw - b1w - gapB, height: bh)
+        // 右上 分享（装饰）
+        let shx = W * 0.935, shy = H * 0.14
+        let shs = Ui.dp(11)
+        let shp = CGMutablePath()
+        shp.move(to: CGPoint(x: shx, y: shy - shs))
+        shp.addLine(to: CGPoint(x: shx + shs * 0.8, y: shy))
+        shp.addLine(to: CGPoint(x: shx, y: shy + shs))
+        shp.addLine(to: CGPoint(x: shx - shs * 0.8, y: shy))
+        shp.closeSubpath()
+        Ui.strokePath(c, shp, col(0xCCF2ECE1), width: Ui.dp(1.4))
+        Ui.textCenter(c, "分享", shx, shy + shs + Ui.dp(10), font: medFont(Ui.dp(9)), color: col(0xCCF2ECE1))
 
+        // 按钮：左下 重试 / 右下 返回选曲（官方为左下重试、右下继续）
+        let bh = H * 0.072
+        let bw = W * 0.098
+        btnA = CGRect(x: W * 0.012, y: H * 0.90, width: bw, height: bh)
+        btnB = CGRect(x: W - max(insetRight, W * 0.012) - bw, y: H * 0.90, width: bw, height: bh)
         drawBtn(c, btnA, "重试", Ui.ACCENT)
-        drawBtn(c, btnB, "返回选曲", 0x00000000)
+        drawBtn(c, btnB, "返回", 0x00000000)
 
         c.restoreGState()
     }
