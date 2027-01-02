@@ -26,6 +26,7 @@
 		1A0000000000000000000124 /* notes in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000224 /* notes */; };
 		1A0000000000000000000125 /* sfx in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000225 /* sfx */; };
 		1A0000000000000000000126 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000226 /* fonts */; };
+		1A0000000000000000000127 /* hud in Resources */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000227 /* hud */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +50,7 @@
 		1A0000000000000000000224 /* notes */ = {isa = PBXFileReference; lastKnownFileType = folder; path = notes; sourceTree = "<group>"; };
 		1A0000000000000000000225 /* sfx */ = {isa = PBXFileReference; lastKnownFileType = folder; path = sfx; sourceTree = "<group>"; };
 		1A0000000000000000000226 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
+		1A0000000000000000000227 /* hud */ = {isa = PBXFileReference; lastKnownFileType = folder; path = hud; sourceTree = "<group>"; };
 		1A0000000000000000000230 /* Roteno.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Roteno.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -102,6 +104,7 @@
 				1A0000000000000000000224 /* notes */,
 				1A0000000000000000000225 /* sfx */,
 				1A0000000000000000000226 /* fonts */,
+				1A0000000000000000000227 /* hud */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -177,6 +180,7 @@
 				1A0000000000000000000122 /* audio in Resources */,
 				1A0000000000000000000123 /* charts in Resources */,
 				1A0000000000000000000124 /* notes in Resources */,
+				1A0000000000000000000127 /* hud in Resources */,
 				1A0000000000000000000125 /* sfx in Resources */,
 				1A0000000000000000000126 /* fonts in Resources */,
 			);

@@ -1861,8 +1861,8 @@ final class GameplayView: UIView {
         let ease = Ui.easeOutCubic(CGFloat(resultAnim))
         let offset = (1 - ease) * H * 0.9
 
-        // 底：官方结算背景为曲绘全屏模糊，这里用深色底
-        Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xE3100D0B))
+        // 底：官方结算背景为曲绘全屏模糊，这里用暖暗色底
+        Ui.fillRect(c, CGRect(x: 0, y: 0, width: W, height: H), col(0xE3201512))
 
         c.saveGState()
         c.translateBy(x: 0, y: offset)
@@ -1873,26 +1873,62 @@ final class GameplayView: UIView {
         let ecy = H * 0.425
         let erx = W * 0.350
         let ery = H * 0.355
+        let ePath = CGPath(ellipseIn: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), transform: nil)
 
-        // 碟面：暗色渐变（官方为曲绘；本作无曲绘，用暗蓝紫星尘底）
-        let inner = CGPath(ellipseIn: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), transform: nil)
+        // 椭圆外的暗色渐晕 + 装饰外环（官方曲绘模糊边缘）
+        Ui.radialGradient(c, clip: CGRect(x: 0, y: 0, width: W, height: H),
+                          colors: [uiColor(0xFF1A1613, alpha: 0), uiColor(0xFF262019, alpha: 0.9)],
+                          locations: [0.62, 1], center: CGPoint(x: ecx, y: ecy), radius: erx * 1.25)
+        let outerPath = CGPath(ellipseIn: CGRect(x: ecx - erx * 1.18, y: ecy - ery * 1.18, width: erx * 2.36, height: ery * 2.36), transform: nil)
+        Ui.strokePath(c, outerPath, col(0x14F0E8DC), width: Ui.dp(1.2))
+        let outer2 = CGPath(ellipseIn: CGRect(x: ecx - erx * 1.30, y: ecy - ery * 1.30, width: erx * 2.60, height: ery * 2.60), transform: nil)
+        Ui.strokePath(c, outer2, col(0x0DF0E8DC), width: Ui.dp(1))
+
+        // 碟面：伪曲绘（主题色斜带 + 圆环图案 + 星点），官方圈内是曲绘
+        let ac: UInt32 = song.theme == 1 ? 0xFFC25A6E : (song.theme == 2 ? 0xFF7C9E63 : 0xFFC08A3E)
+        let dir: CGFloat = song.theme % 2 == 0 ? 1 : -1
         c.saveGState()
-        c.addPath(inner)
+        c.addPath(ePath)
         c.clip()
-        Ui.fillRect(c, CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), col(0xFF141220))
-        let gcx = ecx - erx * 0.2, gcy = ecy + ery * 0.15
-        Ui.radialGradient(c, clip: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2),
-                          colors: [uiColor(0xFF2A2440, alpha: 0.9), uiColor(0xFF100D18, alpha: 1)],
-                          locations: [0, 1], center: CGPoint(x: gcx, y: gcy), radius: erx * 1.3)
-        for i in 0..<26 {   // 淡星
+        Ui.fillRect(c, CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2), col(0xFF141419))
+        // 斜带 ×2（同选曲曲绘语言，放大版）
+        let bandL = ecx - erx * 1.15
+        let bandW = erx * 2.30
+        let b1 = CGMutablePath()
+        b1.move(to: CGPoint(x: bandL, y: ecy + ery * 0.34))
+        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.62))
+        b1.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.36))
+        b1.addLine(to: CGPoint(x: bandL, y: ecy + ery * 0.60))
+        b1.closeSubpath()
+        Ui.fillPath(c, b1, uiColor(ac, alpha: 0.30))
+        let b2 = CGMutablePath()
+        b2.move(to: CGPoint(x: bandL, y: ecy + ery * 0.82))
+        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.10))
+        b2.addLine(to: CGPoint(x: bandL + bandW, y: ecy - ery * 0.03))
+        b2.addLine(to: CGPoint(x: bandL, y: ecy + ery * 0.89))
+        b2.closeSubpath()
+        Ui.fillPath(c, b2, uiColor(ac, alpha: 0.44))
+        // 大圆环图案
+        Ui.strokeCircle(c, cx: ecx + (dir > 0 ? erx * 0.34 : -erx * 0.34), cy: ecy - ery * 0.42,
+                        r: erx * 0.30, uiColor(ac, alpha: 0.34), width: Ui.dp(2))
+        // 星点
+        for i in 0..<34 {
             let sx = ecx - erx + CGFloat((i * 97) % 100) / 100 * erx * 2
             let sy = ecy - ery + CGFloat((i * 53) % 100) / 100 * ery * 2
-            Ui.fillRect(c, CGRect(x: sx, y: sy, width: Ui.dp(1.4), height: Ui.dp(1.4)), col(0x3CF0E8DC))
+            let tw = 0.5 + 0.5 * CGFloat(sin(Double(i) * 2.1))
+            Ui.fillRect(c, CGRect(x: sx, y: sy, width: Ui.dp(1.6), height: Ui.dp(1.6)),
+                        uiColor(0xFFF0E8DC, alpha: 0.14 + 0.30 * tw))
         }
+        // 底部压暗，让白字可读
+        Ui.linearGradient(c, clip: CGRect(x: ecx - erx, y: ecy - ery, width: erx * 2, height: ery * 2),
+                          colors: [uiColor(0xFF100D18, alpha: 0), uiColor(0xFF100D18, alpha: 0.55)],
+                          locations: [0, 1],
+                          start: CGPoint(x: ecx, y: ecy - ery + ery * 1.1),
+                          end: CGPoint(x: ecx, y: ecy + ery))
         c.restoreGState()
 
         // 难度色环 + 外圈刻度盘（官方同款）
-        Ui.strokePath(c, inner, uiColor(dcol, alpha: 0.95), width: Ui.dp(4))
+        Ui.strokePath(c, ePath, uiColor(dcol, alpha: 0.95), width: Ui.dp(4))
         for i in 0..<72 {
             let a = CGFloat(i) / 72 * 2 * .pi
             let c1 = cos(a), s1 = sin(a)
@@ -1923,27 +1959,29 @@ final class GameplayView: UIView {
         // 评级徽章（官方 RANK 图）——圆内左中
         let rk = rank()
         if let badge = Sprites.hudRanks[rk] {
-            Sprites.draw(c, badge, cx: W * 0.314, cy: H * 0.558, size: Ui.dp(64) * (W / 700), alpha: 1)
+            Sprites.draw(c, badge, cx: W * 0.314, cy: H * 0.558, size: Ui.dp(64), alpha: 1)
         } else {
             Ui.textCenter(c, rk, W * 0.314, H * 0.558, font: numFont(Ui.dp(30)), color: col(rankColor(rk)))
         }
 
-        // 难度 chip（圈内左上）：难度名 · Lv
+        // 难度 chip（圈内左上）：难度名（· Lv.n，谱面声明了等级才显示）
         let lv = diff < song.levelDecl.count ? song.levelDecl[diff] : 0
-        let chipS = "\(Ui.DIFF_NAMES[diff]) · Lv.\(lv)"
+        let chipS = lv > 0 ? "\(Ui.DIFF_NAMES[diff]) · Lv.\(lv)" : Ui.DIFF_NAMES[diff]
         let chipF = boldFont(Ui.dp(10))
         let chipW = Ui.textWidth(chipS, font: chipF) + Ui.dp(16)
         let chipR = CGRect(x: W * 0.214, y: H * 0.24, width: chipW, height: Ui.dp(15))
         Ui.fillRoundRect(c, chipR, radius: Ui.dp(3), col(0x88000000))
         Ui.drawText(c, chipS, x: chipR.minX + Ui.dp(8), y: chipR.midY + chipF.capHeight * 0.5, font: chipF, color: col(0xFFF2ECE1))
 
-        // Lv. chip（圈内左下，难度色底）
-        let lvS = "Lv. \(lv)"
-        let lvF = boldFont(Ui.dp(9.5))
-        let lvW = Ui.textWidth(lvS, font: lvF) + Ui.dp(12)
-        let lvR = CGRect(x: W * 0.245, y: H * 0.725, width: lvW, height: Ui.dp(14))
-        Ui.fillRoundRect(c, lvR, radius: Ui.dp(3), col(dcol))
-        Ui.drawText(c, lvS, x: lvR.minX + Ui.dp(6), y: lvR.midY + lvF.capHeight * 0.5, font: lvF, color: col(0xFFFFFFFF))
+        // Lv. chip（圈内左下，难度色底）——谱面声明了等级才显示
+        if lv > 0 {
+            let lvS = "Lv. \(lv)"
+            let lvF = boldFont(Ui.dp(9.5))
+            let lvW = Ui.textWidth(lvS, font: lvF) + Ui.dp(12)
+            let lvR = CGRect(x: W * 0.245, y: H * 0.725, width: lvW, height: Ui.dp(14))
+            Ui.fillRoundRect(c, lvR, radius: Ui.dp(3), col(dcol))
+            Ui.drawText(c, lvS, x: lvR.minX + Ui.dp(6), y: lvR.midY + lvF.capHeight * 0.5, font: lvF, color: col(0xFFFFFFFF))
+        }
 
         // 左侧判定盒（官方：Perfect+/Perfect/Good/Miss 英文，深色圆角块，青标签白数字）
         let jNames = ["Perfect+", "Perfect", "Good", "Miss"]
@@ -1956,7 +1994,12 @@ final class GameplayView: UIView {
             let jy = H * (0.498 + 0.0635 * CGFloat(i))
             let r = CGRect(x: jx, y: jy, width: jw, height: jh)
             Ui.fillRoundRect(c, r, radius: jh * 0.28, col(0x66000000))
-            Ui.drawText(c, jNames[i], x: r.minX + Ui.dp(9), y: r.midY + Ui.dp(9.5) * 0.36, font: boldFont(Ui.dp(9.5)), color: col(jCols[i]))
+            // 最高非零判定行左侧白色高亮条（官方同款）
+            if jVals[i] > 0 && jVals.firstIndex(of: jVals.max() ?? 0) == i {
+                Ui.fillRect(c, CGRect(x: r.minX + Ui.dp(3), y: r.minY + jh * 0.22, width: Ui.dp(2.4), height: jh * 0.56),
+                            col(0xFFF2ECE1))
+            }
+            Ui.drawText(c, jNames[i], x: r.minX + Ui.dp(11), y: r.midY + Ui.dp(9.5) * 0.36, font: boldFont(Ui.dp(9.5)), color: col(jCols[i]))
             Ui.textRight(c, String(jVals[i]), r.maxX - Ui.dp(9), r.midY + Ui.dp(12) * 0.36,
                          font: numFont(Ui.dp(12)), color: col(0xFFF2ECE1))
         }
