@@ -52,6 +52,10 @@ enum Sprites {
     }
 
     private static var inited = false
+    /// 旋转绘制用的行瓦片缓存（见 drawRot：高贴图按行切片绘制）
+    private static var tileCache: [ObjectIdentifier: [CGImage]] = [:]
+    /// 单块瓦片的源行高：32px（旋转后目标高度远小于真机上会丢行的阈值）
+    private static let TILE_H = 32
 
     private static func loadImage(_ rel: String) -> CGImage? {
         guard let p = Res.bundlePath(rel) else { return nil }
@@ -59,22 +63,35 @@ enum Sprites {
         return img.cgImage
     }
 
+    /// 一次性把贴图重绘为普通内存位图：强制完整解码，避免 ImageIO 懒加载图元
+    /// 在旋转 ctx.draw 时丢行（真机实测 flick.png 顶部约 160 行在旋转绘制中不出现）。
+    private static func normalized(_ img: CGImage?) -> CGImage? {
+        guard let img = img else { return nil }
+        let w = img.width, h = img.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return img }
+        ctx.interpolationQuality = .none
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage() ?? img
+    }
+
     static func initSprites() {
         if inited { return }
         inited = true
-        tap = loadImage("notes/tap.png")
-        both = loadImage("notes/both.png")
-        hold = loadImage("notes/hold.png")
-        flick = loadImage("notes/flick.png")
-        catchNote = loadImage("notes/catch.png")
-        star = loadImage("notes/star.png")
-        starGold = loadImage("notes/star_gold.png") ?? star
-        starAccent = loadImage("notes/star_accent.png") ?? star
-        tapHit = loadImage("notes/tap_hit.png") ?? tap
-        bothHit = loadImage("notes/both_hit.png") ?? both
-        holdHit = loadImage("notes/hold_hit.png") ?? hold
-        flickHit = loadImage("notes/flick_hit.png") ?? flick
-        catchHit = loadImage("notes/catch_hit.png") ?? catchNote
+        tap = normalized(loadImage("notes/tap.png"))
+        both = normalized(loadImage("notes/both.png"))
+        hold = normalized(loadImage("notes/hold.png"))
+        flick = normalized(loadImage("notes/flick.png"))
+        catchNote = normalized(loadImage("notes/catch.png"))
+        star = normalized(loadImage("notes/star.png"))
+        starGold = normalized(loadImage("notes/star_gold.png")) ?? star
+        starAccent = normalized(loadImage("notes/star_accent.png")) ?? star
+        tapHit = normalized(loadImage("notes/tap_hit.png")) ?? tap
+        bothHit = normalized(loadImage("notes/both_hit.png")) ?? both
+        holdHit = normalized(loadImage("notes/hold_hit.png")) ?? hold
+        flickHit = normalized(loadImage("notes/flick_hit.png")) ?? flick
+        catchHit = normalized(loadImage("notes/catch_hit.png")) ?? catchNote
         // 官方 HUD 贴图（从官方 APK 提取）
         hudPauseButton = loadImage("hud/pause_button.png")
         hudPauseIcon = loadImage("hud/pause_icon.png")
@@ -82,7 +99,7 @@ enum Sprites {
         hudScoreBack = loadImage("hud/score_back.png")
         hudRatingBack = loadImage("hud/rating_back.png")
         hudRatingFill = loadImage("hud/rating_fill.png")
-        hudHoldBlade = loadImage("hud/hold_blade.png")
+        hudHoldBlade = normalized(loadImage("hud/hold_blade.png"))
         // 官方 RANK 徽章：EX/S/A+/A 用 01/03/05（EX+/S+ 与 EX/S 同图），B/C/D/E/F 用 06~10
         let rankFiles = ["EX": "rank_01", "S": "rank_03", "A": "rank_05",
                          "B": "rank_06", "C": "rank_07", "D": "rank_08",
@@ -118,14 +135,52 @@ enum Sprites {
         ctx.restoreGState()
     }
 
-    /// 同上，但绕锚点顺时针转 deg 度（deg=谱面屏幕角时，贴图"上方"指向圆心外侧，Flick 光刃沿半径方向）
+    /// 同上，但绕锚点顺时针转 deg 度（deg=谱面屏幕角时，贴图"上方"指向圆心外侧，Flick 光刃沿半径方向）。
+    /// 真机实测：整张 200×384 的 Flick 贴图一次旋转 ctx.draw 只会画出下半 ~224 行（顶部 ~160 行丢失，
+    /// 与具体屏幕尺寸无关、在贴图坐标系中固定），而方形小图（Tap 248×248）旋转绘制完整。
+    /// 因此对高贴图按源行切成 TILE_H 高的瓦片逐片绘制：每片目标高度远小于阈值，拼回整张贴图。
+    /// 像素映射与原整图绘制严格一致：贴图像素 (u,v) → 旋转坐标系 (u·k − hw, (y0+v)·k − hh)。
     static func drawRot(_ ctx: CGContext, _ img: CGImage?, cx: CGFloat, cy: CGFloat, size: CGFloat,
                         _ deg: CGFloat, alpha: CGFloat = 1, blend: CGBlendMode = .normal) {
         guard let img = img else { return }
         ctx.saveGState()
         ctx.translateBy(x: cx, y: cy)
         ctx.rotate(by: deg * .pi / 180)
-        draw(ctx, img, cx: 0, cy: 0, size: size, alpha: alpha, blend: blend)
+        if img.height <= Sprites.TILE_H {
+            draw(ctx, img, cx: 0, cy: 0, size: size, alpha: alpha, blend: blend)
+            ctx.restoreGState()
+            return
+        }
+        let bw = CGFloat(img.width), bh = CGFloat(img.height)
+        let k = size / min(bw, bh)
+        let hh = bh * k / 2
+        let key = ObjectIdentifier(img)
+        var tiles = tileCache[key]
+        if tiles == nil {
+            var arr: [CGImage] = []
+            var yy = 0
+            while yy < img.height {
+                let ch = min(Sprites.TILE_H, img.height - yy)
+                if let t = img.cropping(to: CGRect(x: 0, y: yy, width: img.width, height: ch)) { arr.append(t) }
+                yy += ch
+            }
+            tiles = arr
+            tileCache[key] = arr
+        }
+        var y0 = 0
+        for tile in tiles ?? [] {
+            let ch = CGFloat(tile.height)
+            let tw = bw * k, th = ch * k
+            ctx.saveGState()
+            ctx.setAlpha(alpha)
+            ctx.setBlendMode(blend)
+            ctx.translateBy(x: 0, y: (CGFloat(y0) + ch / 2) * k - hh)
+            ctx.translateBy(x: -tw / 2, y: th / 2)
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.draw(tile, in: CGRect(x: 0, y: 0, width: tw, height: th))
+            ctx.restoreGState()
+            y0 += tile.height
+        }
         ctx.restoreGState()
     }
 
