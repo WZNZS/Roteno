@@ -45,9 +45,10 @@ final class GameplayView: UIView {
     /// 官方音符预制体缩放（TapNote/SlideNote 等 scale=(-1.7,1.4)，官方 APK 反编译）：
     /// 径向:切向 = 1.7:1.4 = 1.2143（白环屏幕宽高比），X 镜像，无过圈附加拉伸
     private static let NOTE_STRETCH: Float = 1.7 / 1.4
-    /// 轨道光柱（TrackGuideManagerV2）：楔形全宽 15°（NoteTrackGuideDeg=15, ±PlusOrNegativeDeg=7），
-    /// 从圆心到音符当前位置；音符判定前 1.5s 出现（TrackGuideAppearTime），0.1s 淡入
-    private static let GUIDE_HALF_DEG: Float = 10.7
+    /// 轨道光柱（TrackGuideManagerV2）：楔形顶角在圆心、宽度∝半径、张到判定圈全径
+    /// （官方实机实测：盘面半角约 9.7°，音符骑在光束上）；
+    /// 音符判定前 1.5s 出现（TrackGuideAppearTime），0.1s 淡入，判定后立即消失
+    private static let GUIDE_HALF_DEG: Float = 9.7
     private static let TRACK_GUIDE_APPEAR: Float = 1.5
     private static let SLIDE_W: Float = 0.130     // Slide 点击 ±130ms 内均为 Perfect+
     private static let MATCH_TIME: Float = 0.170
@@ -1144,43 +1145,35 @@ final class GameplayView: UIView {
             drawWedge(c, nd.angle + rotation, uiColor(colv, alpha: CGFloat(base * inten)), 5.4)
         }
 
-        // 轨道光柱（原版 TrackGuideManagerV2）：每枚 Tap/Both 一条 15° 楔形光束，
-        // 从圆心到音符当前位置（音符未出生时到出生点），判定前 1.5s 出现、0.1s 淡入、
-        // 过圈后随音符冲出（0.10 内淡出）。画在所有音符之下（原版 sorting=-20001）。
+        // 轨道光柱（原版 TrackGuideManagerV2）：每枚 Tap/Both 一条楔形光束，
+        // 顶角在圆心、宽度∝半径、张到判定圈全径（音符骑在光束上，官方实机实测），
+        // 判定前 1.5s 出现、0.1s 淡入、判定（命中/MISS）后立即消失。
+        // 轨道细线 = 贯穿整条直径（两端到判定圈，音符骑在线上；官方反向延长线同样存在）。
+        // 画在所有音符之下（原版 sorting=-20001）。
         for nd in chart.notes {
             if nd.type != NoteData.TYPE_TAP && nd.type != NoteData.TYPE_BOTH { continue }
+            if nd.state == NoteData.ST_DONE { continue }   // 已判定：轨道随音符一起消失
             let dtHit = nd.hitTime - t
             if dtHit > GameplayView.TRACK_GUIDE_APPEAR { continue }
-            var fadeIn = Ui.clampF((GameplayView.TRACK_GUIDE_APPEAR - dtHit) / 0.1, 0, 1)
-            var p = (t - nd.spawnTime) / nd.travelTime
-            if p > GameplayView.PERSP_MAX_P { continue }
-            if nd.state == NoteData.ST_HOLDING { p = 1 }   // 按住的音符光柱固定到判定圈
-            if p > 1 { fadeIn *= Ui.clampF(1 - (p - 1) / 0.10, 0, 1) }
+            let fadeIn = Ui.clampF((GameplayView.TRACK_GUIDE_APPEAR - dtHit) / 0.1, 0, 1)
             if fadeIn <= 0.01 { continue }
-            let r = perspectiveRadius(p)
-            if r <= 0 { continue }
             let aRad = CGFloat(nd.angle + rotation) * .pi / 180
             let half = CGFloat(GameplayView.GUIDE_HALF_DEG) * .pi / 180
-            let wGlow = r * tan(half)
-            // 官方实测（pg_6 逐像素）：楔形辉光 = 中性白蓝 α≈10% 柔和渐变；
-            // 细亮线 = 白蓝 α≈0.42 贯穿整条直径（过圆心后远半段约 60% 亮度渐隐）
-            let dx = sin(aRad), dy = -cos(aRad)
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 1.35,
+            let wGlow = R * CGFloat(tan(Double(half)))
+            // 官方实测（pg_6 逐像素）：楔形辉光 = 中性白蓝柔和渐变三层
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: R, w2: wGlow * 1.35,
                        col: uiColor(0xFFBFD0E4, alpha: CGFloat(0.08 * fadeIn)))
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.8,
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: R, w2: wGlow * 0.8,
                        col: uiColor(0xFFC9D8EA, alpha: CGFloat(0.18 * fadeIn)))
-            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: r, w2: wGlow * 0.45,
+            drawPillar(c, a: aRad, r1: 0, w1: 0, r2: R, w2: wGlow * 0.45,
                        col: uiColor(0xFFD5E2F0, alpha: CGFloat(0.30 * fadeIn)))
-            // 近半段（圆心→音符）
-            Ui.line(c, x1: cx, y1: cy, x2: cx + dx * r, y2: cy + dy * r,
+            // 轨道细线：一整条贯穿直径（含反向延长线），两端到判定圈外缘，恒定亮度
+            let dx = sin(aRad), dy = -cos(aRad)
+            let le = R + Ui.dp(6)
+            Ui.line(c, x1: cx - dx * le, y1: cy - dy * le, x2: cx + dx * le, y2: cy + dy * le,
                     uiColor(0xFFEFF6FF, alpha: CGFloat(0.14 * fadeIn)), width: Ui.dp(4.5))
-            Ui.line(c, x1: cx, y1: cy, x2: cx + dx * r, y2: cy + dy * r,
+            Ui.line(c, x1: cx - dx * le, y1: cy - dy * le, x2: cx + dx * le, y2: cy + dy * le,
                     uiColor(0xFFEFF6FF, alpha: CGFloat(0.42 * fadeIn)), width: Ui.dp(2))
-            // 远半段（圆心→对侧，渐隐）
-            Ui.line(c, x1: cx, y1: cy, x2: cx - dx * r, y2: cy - dy * r,
-                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.09 * fadeIn)), width: Ui.dp(4.5))
-            Ui.line(c, x1: cx, y1: cy, x2: cx - dx * r, y2: cy - dy * r,
-                    uiColor(0xFFEFF6FF, alpha: CGFloat(0.26 * fadeIn)), width: Ui.dp(2))
         }
 
         // 遮盖关系（原版）：大的盖小的——按半径从大到小排序绘制，外圈大音符压住内圈小音符
