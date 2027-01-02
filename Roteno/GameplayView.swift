@@ -1934,7 +1934,7 @@ final class GameplayView: UIView {
         let chipF = boldFont(Ui.dp(10))
         let chipW = Ui.textWidth(chipS, font: chipF) + Ui.dp(16)
         let chipR = CGRect(x: W * 0.214, y: H * 0.24, width: chipW, height: Ui.dp(15))
-        Ui.fillRoundRect(c, chipR, Ui.dp(3), col(0x88000000))
+        Ui.fillRoundRect(c, chipR, radius: Ui.dp(3), col(0x88000000))
         Ui.drawText(c, chipS, x: chipR.minX + Ui.dp(8), y: chipR.midY + chipF.capHeight * 0.5, font: chipF, color: col(0xFFF2ECE1))
 
         // Lv. chip（圈内左下，难度色底）
@@ -1942,7 +1942,7 @@ final class GameplayView: UIView {
         let lvF = boldFont(Ui.dp(9.5))
         let lvW = Ui.textWidth(lvS, font: lvF) + Ui.dp(12)
         let lvR = CGRect(x: W * 0.245, y: H * 0.725, width: lvW, height: Ui.dp(14))
-        Ui.fillRoundRect(c, lvR, Ui.dp(3), col(dcol))
+        Ui.fillRoundRect(c, lvR, radius: Ui.dp(3), col(dcol))
         Ui.drawText(c, lvS, x: lvR.minX + Ui.dp(6), y: lvR.midY + lvF.capHeight * 0.5, font: lvF, color: col(0xFFFFFFFF))
 
         // 左侧判定盒（官方：Perfect+/Perfect/Good/Miss 英文，深色圆角块，青标签白数字）
@@ -1955,7 +1955,7 @@ final class GameplayView: UIView {
         for i in 0..<4 {
             let jy = H * (0.498 + 0.0635 * CGFloat(i))
             let r = CGRect(x: jx, y: jy, width: jw, height: jh)
-            Ui.fillRoundRect(c, r, jh * 0.28, col(0x66000000))
+            Ui.fillRoundRect(c, r, radius: jh * 0.28, col(0x66000000))
             Ui.drawText(c, jNames[i], x: r.minX + Ui.dp(9), y: r.midY + Ui.dp(9.5) * 0.36, font: boldFont(Ui.dp(9.5)), color: col(jCols[i]))
             Ui.textRight(c, String(jVals[i]), r.maxX - Ui.dp(9), r.midY + Ui.dp(12) * 0.36,
                          font: numFont(Ui.dp(12)), color: col(0xFFF2ECE1))
@@ -1977,7 +1977,7 @@ final class GameplayView: UIView {
             let r = CGRect(x: bx, y: bY, width: bW, height: bH)
             let litCol = b.1
             if b.2 {
-                Ui.strokeRoundRect(c, r, bH * 0.2, uiColor(b.3, alpha: 0.9), width: Ui.dp(1.2))
+                Ui.strokeRoundRect(c, r, radius: bH * 0.2, uiColor(b.3, alpha: 0.9), width: Ui.dp(1.2))
                 let ds = Ui.dp(7)
                 let dm = CGPoint(x: r.minX + Ui.dp(15), y: r.midY)
                 let dp3 = CGMutablePath()
