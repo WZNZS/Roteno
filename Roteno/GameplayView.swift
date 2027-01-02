@@ -1058,48 +1058,83 @@ final class GameplayView: UIView {
     }
 
     /// 捕捉区：判定圈两侧各一段弧，Catch 音符转到任一侧弧上即可
+    /// 官方 Catch 轨道/捕捉区（教程页+实机截图）：
+    /// 白色轨道线贯穿直径；品红蝶形光束顶角在圆心、沿轨道两侧张开到判定圈，两端品红辉光；
+    /// 捕捉区 = 判定圈上的白色发光圆 + 品红大辉光环（音符接近时点亮，出现前发紫光提示），
+    /// 捕捉区外侧白色小箭头指向盘面。
     private func drawCatchZone(_ c: CGContext, _ t: Float) {
-        var nearD0: Float = 99, nearD1: Float = 99
-        var any = false
+        var lit0: Float = 0, lit1: Float = 0
+        var trackAngle: Float? = nil
         for nd in chart.notes {
             if nd.type != NoteData.TYPE_CATCH || nd.state == NoteData.ST_DONE { continue }
             let d = nd.hitTime - t
-            if d < -0.30 { continue }
-            any = true
+            if d < -0.30 || d > 4.5 { continue }
             let cur = rotation + nd.angle
-            nearD0 = min(nearD0, GameplayView.angleDelta(cur, catchA0))
-            nearD1 = min(nearD1, GameplayView.angleDelta(cur, catchA1))
+            let k = Ui.clampF(1 - d / 4.5, 0, 1)   // 时间接近度：提前 4.5s 开始提示
+            lit0 = max(lit0, k * Ui.clampF(1 - GameplayView.angleDelta(cur, catchA0) / 28, 0, 1))
+            lit1 = max(lit1, k * Ui.clampF(1 - GameplayView.angleDelta(cur, catchA1) / 28, 0, 1))
+            if trackAngle == nil { trackAngle = nd.angle }
         }
-        if !any { return }
+        guard let ta = trackAngle else { return }
+        let aRad = CGFloat(ta + rotation) * .pi / 180
 
+        // 品红蝶形光束：顶角在圆心、宽度∝半径，沿轨道两个方向各张一片（半角约 7°），两端品红辉光
+        let half = CGFloat(7.0) * .pi / 180
+        let tanH = R * CGFloat(tan(Double(half)))
+        for dir in [CGFloat(0), CGFloat.pi] {
+            let aa = aRad + dir
+            drawPillar(c, a: aa, r1: 0, w1: 0, r2: R, w2: tanH * 1.7,
+                       col: uiColor(0xFF7A2BD8, alpha: 0.09))
+            drawPillar(c, a: aa, r1: 0, w1: 0, r2: R, w2: tanH * 0.9,
+                       col: uiColor(0xFFA83BD8, alpha: 0.15))
+            let ex = cx + sin(aa) * R
+            let ey = cy - cos(aa) * R
+            let g = R * 0.22
+            Ui.radialGradient(c, clip: CGRect(x: ex - g, y: ey - g, width: g * 2, height: g * 2),
+                              colors: [uiColor(0xFFD903B9, alpha: 0.28), uiColor(0x00D903B9)],
+                              locations: [0, 1], center: CGPoint(x: ex, y: ey), radius: g)
+        }
+
+        // 轨道线：白色贯穿直径 + 品红亮核心线
+        let dx = sin(aRad), dy = -cos(aRad)
+        let le = R + Ui.dp(6)
+        Ui.line(c, x1: cx - dx * le, y1: cy - dy * le, x2: cx + dx * le, y2: cy + dy * le,
+                uiColor(0xFFF2F0F5, alpha: 0.30), width: Ui.dp(2))
+        Ui.line(c, x1: cx - dx * le, y1: cy - dy * le, x2: cx + dx * le, y2: cy + dy * le,
+                uiColor(0xFFD903B9, alpha: 0.5), width: Ui.dp(2.6))
+
+        // 两侧捕捉区（屏幕固定角度）：白色发光圆 + 品红大辉光环 + 外侧白色小箭头
         let anchors: [Float] = [catchA0, catchA1]
-        let diffs: [Float] = [nearD0, nearD1]
+        let lits: [Float] = [lit0, lit1]
         for s in 0..<2 {
-            let panchor = anchors[s]
-            // 音符转到捕捉区附近就点亮
-            let lit = Ui.clampF(1 - diffs[s] / 28, 0, 1)
-            let pulse = 0.28 + 0.72 * lit * (0.72 + 0.28 * sin(t * 9))
-            let start = panchor - 90
-            let ar = CGFloat(panchor) * .pi / 180
+            let lit = lits[s]
+            let ar = CGFloat(anchors[s]) * .pi / 180
             let zx = cx + sin(ar) * R
             let zy = cy - cos(ar) * R
+            let pulse = 0.72 + 0.28 * CGFloat(sin(t * 9))
+            // 白色发光圆（捕捉区本体；lit=0 时保留淡光作"即将出现"提示）
+            let gw = Ui.dp(30) + Ui.dp(26) * CGFloat(lit)
+            Ui.radialGradient(c, clip: CGRect(x: zx - gw, y: zy - gw, width: gw * 2, height: gw * 2),
+                              colors: [uiColor(0xFFFFFFFF, alpha: CGFloat(0.20 + 0.55 * lit) * pulse), uiColor(0x00FFFFFF)],
+                              locations: [0, 1], center: CGPoint(x: zx, y: zy), radius: gw)
+            let wr = Ui.dp(15) + Ui.dp(6) * CGFloat(lit)
+            let core = CGPath(ellipseIn: CGRect(x: zx - wr, y: zy - wr, width: wr * 2, height: wr * 2), transform: nil)
+            Ui.fillPath(c, core, uiColor(0xFFF6EDF6, alpha: CGFloat(0.30 + 0.60 * lit)))
+            // 品红大辉光环
+            Ui.strokeCircle(c, cx: zx, cy: zy, r: R * 0.30,
+                            uiColor(0xFFE029B4, alpha: CGFloat(0.16 + 0.60 * lit) * pulse), width: R * 0.05)
 
-            // 轨道：圆心 → 捕捉区的细线
-            Ui.line(c, x1: cx, y1: cy, x2: zx, y2: zy, uiColor(0xFFE36AC8, alpha: CGFloat(0.14 + 0.34 * lit)),
-                    width: Ui.dp(2.2))
-
-            Ui.strokePath(c, Ui.screenArcPath(cx: cx, cy: cy, rad: R, startDeg: CGFloat(start - GameplayView.CATCH_G_DEG), sweepDeg: CGFloat(GameplayView.CATCH_G_DEG * 2)),
-                          uiColor(0xFFE36AC8, alpha: CGFloat(0.05 + 0.10 * pulse)), width: Ui.dp(18), cap: .round)
-            Ui.strokePath(c, Ui.screenArcPath(cx: cx, cy: cy, rad: R, startDeg: CGFloat(start - GameplayView.CATCH_P_DEG), sweepDeg: CGFloat(GameplayView.CATCH_P_DEG * 2)),
-                          uiColor(0xFFE36AC8, alpha: CGFloat(0.10 + 0.22 * pulse)), width: Ui.dp(9), cap: .round)
-            Ui.strokePath(c, Ui.screenArcPath(cx: cx, cy: cy, rad: R, startDeg: CGFloat(start - GameplayView.CATCH_PP_DEG), sweepDeg: CGFloat(GameplayView.CATCH_PP_DEG * 2)),
-                          uiColor(0xFFF2E0E4, alpha: CGFloat(0.35 + 0.55 * pulse)), width: Ui.dp(4), cap: .round)
-
-            // 激活时判定圈外侧浮出一圈光环
-            if lit > 0.02 {
-                Ui.strokeCircle(c, cx: zx, cy: zy, r: Ui.dp(30) + Ui.dp(10) * CGFloat(lit),
-                                uiColor(0xFFF06AD8, alpha: CGFloat(0.34 * lit)), width: Ui.dp(8))
-            }
+            // 捕捉区外侧白色小箭头（指向盘面）
+            let dirx = sin(ar), diry = -cos(ar)
+            let ax = cx + dirx * (R + Ui.dp(26))
+            let ay = cy + diry * (R + Ui.dp(26))
+            let s2 = Ui.dp(7)
+            let p = CGMutablePath()
+            p.move(to: CGPoint(x: ax + dirx * s2, y: ay + diry * s2))
+            p.addLine(to: CGPoint(x: ax - dirx * s2 - diry * s2, y: ay - diry * s2 + dirx * s2))
+            p.addLine(to: CGPoint(x: ax - dirx * s2 + diry * s2, y: ay - diry * s2 - dirx * s2))
+            p.closeSubpath()
+            Ui.fillPath(c, p, uiColor(0xFFF5F2F8, alpha: 0.85))
         }
     }
 
@@ -1205,7 +1240,9 @@ final class GameplayView: UIView {
             }
             // 近大远小：外白环直径 = NOTE_D_RATIO × r，与位置用同一个半径，比例与原版逐点一致
             // （贴图短边贴合框 S 里白环占 NOTE_RING_FILL，换算回 S）
-            let size = CGFloat(GameplayView.NOTE_D_RATIO) * r / CGFloat(GameplayView.NOTE_RING_FILL)
+            // 官方 Catch 音符明显小于 Tap（实机实测约 0.44 倍）
+            var size = CGFloat(GameplayView.NOTE_D_RATIO) * r / CGFloat(GameplayView.NOTE_RING_FILL)
+            if nd.type == NoteData.TYPE_CATCH { size *= 0.44 }
             let bmp: CGImage?
             switch nd.type {
             case NoteData.TYPE_BOTH: bmp = Sprites.both
@@ -1214,11 +1251,13 @@ final class GameplayView: UIView {
             case NoteData.TYPE_CATCH: bmp = Sprites.catchNote
             default: bmp = Sprites.tap
             }
-            // 青色辉光（官方：音符自带柔和光环，越靠近判定圈越亮）——径向渐变
+            // 音符辉光（官方：音符自带柔和光环，越靠近判定圈越亮）——径向渐变
+            // Catch 用淡白粉辉光（官方为品红液滴+白环，无青色光）
             let glowA = 0.12 + 0.16 * CGFloat(Ui.clampF(p, 0, 1))
             let g = size * 1.05
+            let glowCol: UInt32 = nd.type == NoteData.TYPE_CATCH ? 0xFFF0CCE8 : 0xFF2FB8F0
             Ui.radialGradient(c, clip: CGRect(x: x - g, y: y - g, width: g * 2, height: g * 2),
-                              colors: [uiColor(0xFF2FB8F0, alpha: glowA), uiColor(0x002FB8F0)],
+                              colors: [uiColor(glowCol, alpha: glowA), uiColor(glowCol & 0x00FFFFFF)],
                               locations: [0, 1], center: CGPoint(x: x, y: y), radius: g)
             if nd.type == NoteData.TYPE_FLICK {
                 // 光刃沿半径方向：盘面与 Tap 同径，上下光束探出绘制框
